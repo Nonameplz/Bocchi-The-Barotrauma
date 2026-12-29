@@ -1,0 +1,47 @@
+kessoku banndo · 五人合集 v0.5.0
+Windows · Barotrauma 1.15.41.0
+
+默认安装多人物兼容版
+1. 关闭游戏，备份存档和已有的自定义 Config/HairWhitelist.txt。
+2. 解压 ModPackages/Compat/KessokuBanndo-Compat-0.5.0-Windows.zip 到游戏 LocalMods，确认 LocalMods/KessokuBanndo_Compat/filelist.xml 存在。
+3. 启用 kessoku banndo - Compat，停用标准版 kessoku banndo 和旧单人包。保留需要配合的其他头像、发型 Mod。核对 C# 插件来源后再加载。
+4. 在 F3 确认 [KB Compat] Added 5 presets，进入女性头像列表选择追加的五人。仅原版基础上为第 17～21 位，其他人物包可能改变顺序位置。联机与回退详见 人物兼容版.md。
+
+动态表情
+进入关卡后自动生效。五人分别眨眼，昏迷和死亡时保持闭眼，恢复意识后睁开。选人界面与船员栏仍为静态头像。联机时各客户端的眨眼时刻可以不同。
+
+服装白名单
+进入「设置 → 模组设置 → kessoku banndo - Compat → 服装」，勾选「启用服装白名单」。展开分组，勾选想显示的衣服，点击「应用」。默认关闭，所有服装按游戏原有规则显示。
+
+想只显示护甲时，先点「清空」，再展开「外套与护甲」勾选所需护甲。若想露出五人自带服饰，启用后清空列表并应用。关闭开关会保留勾选记录，「本页默认」会关闭开关并清空当前服装的勾选。所有批量操作均包含收起的分组。
+
+白名单只影响本机看到的五人，范围为制服、内衣槽与外套槽。装备仍穿在身上，属性与防护照常生效。潜水服始终按原规则显示。头部装备仍由游戏和原有发型设置控制。
+
+保留发型设置
+打开「设置 → 模组设置」，选择 kessoku banndo - Compat。进入「帽子」或「头盔」，点击分组名称展开或收起。数字表示勾选数和总数。选中装备即可保留发型，取消勾选则遵循装备规则。
+「本页全选」「本页清空」「本页默认」作用于当前页的全部装备，包括收起的分组。「本页默认」读取发型白名单的默认值。切换页签会保留待应用的修改，点击游戏的「应用」才生效。
+例如，使用「帽子 → 日常帽 → 棒球帽」调整棒球帽。
+
+佩戴适配
+加载客户端插件后，五位角色均会使用修正过的帽子和头盔位置，包括棒球帽、工程师耳机、电工护目镜等共 19 件。无需额外勾选。保留发型选项控制头发显示，取消勾选也会保留位置修正。虹夏、星歌戴帽时会收起头顶发束，摘下恢复。第三方装备及潜水服未单独调整。
+
+参考图按角色集中存放，目录索引见 参考图\README.md。
+手肘弯曲对照见 参考图\后藤一里\调整对比\ElbowComparison.png 和 参考图\多人对比\ElbowComparisonGroup.png。上排为 v0.4.3，下排为 v0.4.4。两图为离线绘制，实际动作请在游戏中检查。
+
+角色和静态参考图（编号以仅有原版头像为例，图片位于 参考图\角色名\静态参考）
+17　后藤一里　　HitoriStatic.png　独立长发、连续衣袖、动态裙摆
+18　山田凉　　　Preview.png　　 左右侧脸、短发与遮发版本
+19　喜多郁代　　KitaPreview.png　　中长发、领口及衣袖
+20　伊地知虹夏　NijikaPreview.png　近侧与远侧马尾
+21　伊地知星歌　SeikaPreview.png　 长发、颈圈及连续条纹裤腿
+
+兼容版通过插件追加五人，不覆盖 Human.xml。插件清单为 Plugins/PluginInfo.xml。升级时将旧版自定义的 HairWhitelist.txt 复制到新包的 Config/HairWhitelist.txt。保留 32 个原版预设。主菜单「设置 → 模组设置」可调整服装白名单和 15 个头部装备选项，已保存设置优先于白名单默认值。实际装备遮挡、深蹲膝窝折痕和多人同屏仍需游戏内验证。
+
+构建
+使用 PowerShell 7 和 x64 .NET SDK 8 或更新版。在仓库根目录运行以下命令，将路径替换为本机游戏目录。
+.\KessokuBanndo\Build.ps1 -Game 'D:\steam_here\steamapps\common\Barotrauma'
+
+Build.ps1 和旧入口 BuildQuintet.ps1 默认仅生成 ModPackages/Compat 下的兼容版 ZIP。默认使用 Art 内各角色的现有图集，需要重排分件时先备份再加 -RepackArt。构建不会写入游戏目录。
+
+可选标准版
+仅在需要覆盖 Human.xml 时给 Build.ps1 加 -Standard，生成 ModPackages/KessokuBanndo-0.5.0-Windows.zip。解压到游戏 LocalMods 后启用 kessoku banndo，停用兼容版及其他覆盖 Human 的人物包。

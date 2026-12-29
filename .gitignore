@@ -1,0 +1,19 @@
+# Local Windows and .NET files
+desktop.ini
+Thumbs.db
+.vs/
+bin/
+obj/
+*.user
+*.suo
+
+# Generated mod packages
+/KessokuBanndo/KessokuBanndo_Texture/
+/ModPackages/
+
+# Archived projects and private conversation exports
+/历史工程/
+/barotrauma-character-mod/
+/barotrauma-character-mod.zip
+/对话记录.html
+/对话记录.md

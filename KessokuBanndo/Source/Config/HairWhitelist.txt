@@ -1,0 +1,15 @@
+# 保留动态长发的头部装备。每行一个物品 identifier，# 后为注释。
+# 修改默认值后重启游戏。已保存的选项优先，可在模组设置中恢复默认值。
+# 船长帽
+captainscap1
+captainscap2
+captainscap3
+# 分离主义者船长帽
+captainsseparatistcap1
+captainsseparatistcap2
+# 棒球帽、古怪帽
+baseballcap
+devcap
+# 分离派舰长帽（带面巾、无面巾）
+piratecaptainhat
+piratecaptainhat2

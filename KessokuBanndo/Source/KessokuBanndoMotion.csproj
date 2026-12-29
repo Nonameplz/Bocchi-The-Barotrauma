@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><DebugType>embedded</DebugType><Company>KessokuBanndo Motion</Company></PropertyGroup>
+  <ItemGroup><AssemblyMetadata Include="GameVersion" Value="1.15.41.0" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="Tests" /></ItemGroup>
+  <Target Name="PackageClient" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)/../KessokuBanndo_Texture/Plugins" />
+  </Target>
+</Project>
+
