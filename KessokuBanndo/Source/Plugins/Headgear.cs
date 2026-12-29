@@ -16,17 +16,20 @@ internal sealed class BandHead : Sprite
     internal BandHead(string file,HeadProfile profile):base(file,new Rectangle(0,0,128,128)) => Profile=profile;
     BandHead(Texture2D texture,HeadProfile profile):base(texture,new Rectangle(0,0,128,128),Vector2.Zero) => Profile=profile;
     BandHead?[]? frames;
+    Color[]? original;
     bool failed;
 
     internal BandHead WithEyes(EyePose pose)
     {
         if(pose==EyePose.Open||failed)return this;
-        if(frames==null){
-            frames=new BandHead?[3];
-            try{
-                var source=Texture;
+        frames??=new BandHead?[(int)EyePose.Dazed];
+        int index=(int)pose-1;
+        if(frames[index] is {} cached)return cached;
+        try{
+            var source=Texture;
+            if(original==null){
                 if(source.Width!=128||source.Height!=128)throw new InvalidDataException("Expected a 128px head.");
-                var original=new Color[128*128];
+                original=new Color[128*128];
                 // Static heads may already be cached by the engine in compressed form.
                 if(source.Format==SurfaceFormat.Color)source.GetData(original);
                 else{
@@ -34,25 +37,22 @@ internal sealed class BandHead : Sprite
                     using var decoded=Texture2D.FromStream(source.GraphicsDevice,stream);
                     decoded.GetData(original);
                 }
-                for(int i=0;i<frames.Length;i++){
-                    var data=(Color[])original.Clone();
-                    Eyelids.Render(Profile,(EyePose)(i+1),data);
-                    var texture=new Texture2D(source.GraphicsDevice,128,128);
-                    try{
-                        texture.SetData(data);
-                        frames[i]=new BandHead(texture,Profile);
-                    }
-                    catch{texture.Dispose();throw;}
-                }
             }
-            catch(Exception ex){
-                failed=true;
-                ClearFrames();
-                Plugin.Log?.AddWarning($"[KessokuBanndo] {Profile} blink disabled. {ex.Message}");
-                return this;
+            var data=(Color[])original.Clone();
+            Eyelids.Render(Profile,pose,data);
+            var texture=new Texture2D(source.GraphicsDevice,128,128);
+            try{
+                texture.SetData(data);
+                return frames[index]=new BandHead(texture,Profile);
             }
+            catch{texture.Dispose();throw;}
         }
-        return frames[(int)pose-1]!;
+        catch(Exception ex){
+            failed=true;
+            ClearFrames();
+            Plugin.Log?.AddWarning($"[KessokuBanndo] {Profile} blink disabled. {ex.Message}");
+            return this;
+        }
     }
 
     void ClearFrames()
@@ -60,6 +60,7 @@ internal sealed class BandHead : Sprite
         if(frames==null)return;
         foreach(var frame in frames)frame?.Remove();
         frames=null;
+        original=null;
     }
 
     internal void Release()

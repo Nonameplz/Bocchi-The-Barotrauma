@@ -1,5 +1,6 @@
 using KessokuBanndoMotion;
 using Microsoft.Xna.Framework;
+using Barotrauma.Plugins;
 
 internal static class BlinkChecks
 {
@@ -38,8 +39,11 @@ internal static class BlinkChecks
                 Check(!frame.SequenceEqual(previous),"distinct eye stages");
                 for(int i=0;i<frame.Length;i++){
                     if(source[i]==frame[i])continue;
-                    Check(frame[i].A==source[i].A&&i%128 is >=76 and <=104 && i/128 is >=50 and <=87,"alpha and eye bounds");
-                    if(profile==HeadProfile.RyoLeft)Check(i/128<81,"mole");
+                    int x=i%128,y=i/128;
+                    Check(frame[i].A==source[i].A,"alpha");
+                    Check(pose<=EyePose.Closed ? x is >=76 and <=104 && y is >=50 and <=87 :
+                        x is >=75 and <=112 && y is >=33 and <=105,"face bounds");
+                    if(profile==HeadProfile.RyoLeft)Check(!(x is >=88 and <=91 && y is >=81 and <=84),"mole");
                 }
                 previous=frame;
             }
@@ -47,6 +51,80 @@ internal static class BlinkChecks
             Eyelids.Render(profile,EyePose.Closed,empty);
             Check(empty.All(c=>c==Color.Transparent),"transparent area");
         }
-        Console.WriteLine("PASS blink timing, paused redraw, actor isolation, unconsciousness, death, recovery, 6 profiles x 4 poses");
+        Console.WriteLine("PASS blink timing, paused redraw, actor isolation, unconsciousness, death, recovery, 6 profiles x 9 poses");
+        States();
+#if KB_COMPAT
+        Frames("FaceTests");
+#endif
+    }
+
+    static void States()
+    {
+        var settings=new List<ISetting>();
+        FaceSettings.Register(settings.Add);
+        Check(settings.Count==6&&settings.All(s=>s.SyncMode==SettingSyncMode.NoSync),"six local settings");
+        var actor=new Expression();
+        var character=(Barotrauma.Character)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Barotrauma.Character));
+        GC.SuppressFinalize(character);
+        actor.Attach(character);actor.Attach(character);
+        Check(character.OnAttacked?.GetInvocationList().Length==1,"single damage subscription");
+        character.OnAttacked!.Invoke(character,new Barotrauma.AttackResult(5f));
+        Check(actor.Sample(Barotrauma.Timing.TotalTimeUnpaused,false,false,1,100,false)==EyePose.Hurt,"game damage event");
+        actor.Detach(character);
+        Check(character.OnAttacked==null,"subscription cleanup");
+        actor=new Expression();
+        EyePose At(double t,float hp=1,float oxygen=100,bool stun=false,bool asleep=false)=>
+            actor.Sample(t,false,asleep,hp,oxygen,stun);
+        Check(At(0)==EyePose.Open&&At(.1,.34f)==EyePose.Weak&&At(.2,.44f)==EyePose.Weak&&At(.3,.45f)==EyePose.Open,"weak thresholds");
+        Check(At(.4,.3f,39)==EyePose.Weak&&At(.89,.3f,39)==EyePose.Weak&&At(.91,.3f,39)==EyePose.Gasp,"low oxygen delay");
+        Check(At(1.5,.3f,54,true)==EyePose.Pant&&At(2,.3f,54,true)==EyePose.Dazed,"pant and stun");
+        actor.Hit(2,0);
+        Check(At(2,.3f,54,true)==EyePose.Dazed,"no damage");
+        actor.Hit(2,1);
+        Check(At(2,.3f,54,true)==EyePose.Hurt&&At(2,.3f,54,true)==EyePose.Hurt,"hit priority and pause");
+        Check(At(2.24)==EyePose.Narrow&&At(2.31)==EyePose.Half&&At(2.36)==EyePose.Open,"hit recovery");
+        actor.Hit(2.4,1);
+        Check(At(2.41,asleep:true)==EyePose.Closed&&At(2.43)==EyePose.Narrow&&At(2.6)==EyePose.Open,"rest overrides hit");
+        Check(At(0)==EyePose.Open&&At(.1,1,20)==EyePose.Open&&At(.61,1,20)==EyePose.Gasp&&At(.62,1,55)==EyePose.Open,"reset and oxygen recovery");
+        foreach(var option in FaceSettings.All){
+            option.Stage(false);Check(option.Value&&!option.PendingValue,"pending");
+            option.Revert();Check(option.PendingValue,"cancel");
+            option.Stage(false);option.Apply();Check(!option.Value,"apply");
+            var xml=new System.Xml.Linq.XElement("Setting");
+            option.Save(xml);option.ResetToDefault();option.Load(xml);
+            Check(!option.Value,"restore face preference");
+        }
+        actor.Hit(1,5);
+        Check(At(1,.1f,10,true)==EyePose.Open&&At(2,.1f,10,true)==EyePose.Open&&
+            actor.Sample(3,true,false,0,0,true)==EyePose.Open,"disabled");
+        foreach(var option in FaceSettings.All)option.ResetToDefault();
+        Console.WriteLine("PASS six settings, expression priority, hysteresis, pause, hit, recovery and reset");
+    }
+
+    static void Frames(string folder)
+    {
+        var files=Directory.GetFiles(folder,"*.bgra");
+        Check(files.Length==17,"all heads present");
+        foreach(var file in files){
+            var profile=Enum.Parse<HeadProfile>(Path.GetFileName(file).Split('.')[0]);
+            var source=System.Runtime.InteropServices.MemoryMarshal.Cast<byte,Color>(File.ReadAllBytes(file).AsSpan()).ToArray();
+            Check(source.Length==16384,"atlas size");
+            for(int i=0;i<source.Length;i++){
+                var c=source[i];
+                source[i]=new Color(c.B,c.G,c.R,c.A);
+            }
+            var frames=new List<Color[]>();
+            foreach(var pose in Enum.GetValues<EyePose>()){
+                var data=(Color[])source.Clone();
+                Eyelids.Render(profile,pose,data);
+                Check(!frames.Any(f=>f.SequenceEqual(data)),"duplicate "+file+pose);
+                Check(data.Select((c,i)=>c.A==source[i].A).All(x=>x),"alpha mask");
+                frames.Add(data);
+                if(Environment.GetEnvironmentVariable("KB_FACE_TEST") is string output)
+                    File.WriteAllBytes(Path.Combine(output,Path.GetFileNameWithoutExtension(file)+".rgba."+pose),
+                        System.Runtime.InteropServices.MemoryMarshal.AsBytes(data.AsSpan()).ToArray());
+            }
+        }
+        Console.WriteLine("PASS real face frames "+files.Length+" x 9");
     }
 }

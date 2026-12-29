@@ -36,7 +36,7 @@ public sealed class Plugin : IBarotraumaPlugin
 
 internal sealed class Actor
 {
-    internal readonly Blink Eyes=new();
+    internal readonly Expression Face=new();
     internal readonly Sleeve Sleeve=new();
     internal readonly Knee Knee=new();
     public readonly Skirt Skirt=new();
@@ -115,6 +115,7 @@ internal static class Paint
         LoadHairList(HairListPath);
         HairSettings.Register(service.RegisterSetting,keepHair);
         Clothing.Register(service.RegisterSetting);
+        FaceSettings.Register(service.RegisterSetting);
         service.OverrideUI=HairMenu.Build;
     }
     internal static void Start()
@@ -131,6 +132,7 @@ internal static class Paint
     internal static void Stop()
     {
         running=busy=false;
+        foreach(var pair in states)pair.Value.Face.Detach(pair.Key);
         states.Clear();keepHair.Clear();HairSettings.Clear();Clothing.Clear();
         ryo.Release();hitori.Release();kita.Release();nijika.Release();seika.Release();
     }
@@ -235,6 +237,7 @@ internal static class Paint
         bool Original(Limb item)=>Matches(item,bob,isKita,isNijika,isSeika);
         var atlas=bob?ryo:isSeika?seika:isNijika?nijika:isKita?kita:hitori;
         var actor=states.GetOrCreateValue(c);
+        actor.Face.Attach(c);
         actor.ShortBob=bob;
         actor.Kita=isKita;
         actor.Nijika=isNijika;
@@ -343,7 +346,7 @@ internal static class Paint
                 bool full=actor.Linked?actor.ShowHair:!limb.ActiveWearingItems.Any(BlocksHair);
                 var face=bob&&limb.Dir<0 ? (full?atlas.left!:atlas.leftShort!)
                     : !full?atlas.shortFace! : actor.Linked?atlas.face!:atlas.Solo(src.FilePath.Value);
-                face=face.WithEyes(actor.Eyes.Sample(now,c.IsDead,c.IsUnconscious));
+                face=face.WithEyes(actor.Face.Sample(now,c));
                 face.Prepare(src,limb);
                 replacement=face;
             }

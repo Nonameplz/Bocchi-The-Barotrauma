@@ -28,7 +28,9 @@ internal sealed partial class HairMenu
 
     readonly Navigation nav=new();
     readonly GUIFrame content;
-    readonly GUIButton hats,helmets,clothes;
+    readonly GUIButton hats,helmets,clothes,expressions;
+    readonly List<GUIFrame> faceRows=new();
+    bool facePage;
     readonly GUITextBlock hint;
     readonly GUIFrame hairActions;
     readonly List<(Section Section,GUIButton Header,GUIFrame[] Rows)> groups=new();
@@ -40,6 +42,7 @@ internal sealed partial class HairMenu
             // The stock list remains usable if a UI overhaul changes a widget.
             Plugin.Log?.AddWarning("[KessokuBanndo] Using basic settings. "+e.Message);
             content.ClearChildren();
+            foreach(var item in FaceSettings.All)item.AddUI(content);
             Clothing.Enabled.AddUI(content);
             foreach(var section in HairSettings.Sections)
                 foreach(var item in section.Items)item.AddUI(content);
@@ -50,15 +53,21 @@ internal sealed partial class HairMenu
     {
         this.content=content;
         new GUITextBlock(new RectTransform(new Vector2(1f,.075f),content.RectTransform),
-            "发型与服装",null,GUIStyle.SubHeadingFont,Alignment.Center){CanBeFocused=false};
+            "发型、服装与表情",null,GUIStyle.SubHeadingFont,Alignment.Center){CanBeFocused=false};
         hint=new GUITextBlock(new RectTransform(new Vector2(1f,.055f),content.RectTransform),
             HairHint,null,GUIStyle.SmallFont,Alignment.Center)
             {CanBeFocused=false,AutoScaleHorizontal=true};
 
         var tabs=Row(.085f);
-        hats=Button(tabs,.32f,Anchor.CenterLeft,"帽子",()=>Select(false));
-        helmets=Button(tabs,.32f,Anchor.Center,"头盔",()=>Select(true));
-        clothes=Button(tabs,.32f,Anchor.CenterRight,"服装",()=>Select(null));
+        GUIButton Tab(int index,string name,Action select){
+            var button=Button(tabs,.24f,Anchor.CenterLeft,name,select);
+            button.RectTransform.RelativeOffset=new Vector2(index*.253f,0);
+            return button;
+        }
+        hats=Tab(0,"帽子",()=>Select(false));
+        helmets=Tab(1,"头盔",()=>Select(true));
+        clothes=Tab(2,"服装",()=>Select(null));
+        expressions=Tab(3,"动态表情",()=>Select(null,true));
         BindCount(hats,TabCount(false));
         BindCount(helmets,TabCount(true));
 
@@ -78,6 +87,15 @@ internal sealed partial class HairMenu
             groups.Add((section,header,section.Items.Select(Checkbox).ToArray()));
         }
         BuildClothing();
+        foreach(var option in FaceSettings.All){
+            var row=Row(.082f);
+            faceRows.Add(row);
+            var box=new GUITickBox(new RectTransform(new Vector2(.95f,.92f),row.RectTransform,Anchor.CenterRight),option.Label){
+                Selected=option.PendingValue,ToolTip=option.ToolTip!,
+                OnSelected=t=>{option.Stage(t.Selected);return true;}
+            };
+            box.OnAddedToGUIUpdateList+=_=>box.SetSelected(option.PendingValue,false);
+        }
         Refresh();
     }
 
@@ -146,23 +164,28 @@ internal sealed partial class HairMenu
     }
 
     const string HairHint="勾选后保留发型，取消则遵循装备规则。更改后请点击「应用」。";
-    void Select(bool? showHelmets)
+    void Select(bool? showHelmets,bool showFace=false)
     {
-        clothingPage=!showHelmets.HasValue;
+        facePage=showFace;
+        clothingPage=!showHelmets.HasValue&&!showFace;
         if(showHelmets.HasValue)nav.Select(showHelmets.Value);
-        hint.Text=clothingPage?"启用后仅显示勾选的服装。潜水服始终显示。请点击「应用」。":HairHint;
+        hint.Text=facePage?"仅影响本机看到的五人。悬停查看触发条件，更改后请点击「应用」。":
+            clothingPage?"启用后仅显示勾选的服装。潜水服始终显示。请点击「应用」。":HairHint;
         Refresh();
     }
     void Refresh()
     {
-        hats.Selected=!clothingPage&&!nav.Helmets;
-        helmets.Selected=!clothingPage&&nav.Helmets;
-        hairActions.Visible=!clothingPage;
+        bool hairPage=!clothingPage&&!facePage;
+        expressions.Selected=facePage;
+        foreach(var row in faceRows)row.Visible=facePage;
+        hats.Selected=hairPage&&!nav.Helmets;
+        helmets.Selected=hairPage&&nav.Helmets;
+        hairActions.Visible=hairPage;
         clothes.Selected=clothingPage;
         RefreshClothing();
         foreach(var (section,header,rows) in groups){
-            header.Visible=!clothingPage&&nav.Visible(section);
-            foreach(var row in rows)row.Visible=!clothingPage&&nav.Open(section);
+            header.Visible=hairPage&&nav.Visible(section);
+            foreach(var row in rows)row.Visible=hairPage&&nav.Open(section);
         }
     }
 }

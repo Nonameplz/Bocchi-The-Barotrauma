@@ -1,0 +1,94 @@
+using Barotrauma;
+using Barotrauma.Plugins;
+
+namespace KessokuBanndoMotion;
+
+internal enum Effect { Blink, Hurt, Weak, Oxygen, Stun, Rest }
+
+internal static class FaceSettings
+{
+    internal sealed class Toggle : BooleanSetting
+    {
+        internal Toggle(string id,string label,string hint):base(new Identifier("kb_face_"+id),true,label)
+        {
+            ShowInUI=true;
+            SyncMode=SettingSyncMode.NoSync;
+            ToolTip=hint;
+        }
+        internal void Stage(bool value){if(CanClientEdit)PendingValue=value;}
+    }
+    internal static Toggle[] All {get;private set;}=[];
+    internal static void Register(Action<ISetting> add)
+    {
+        All=[
+            new("blink","自然眨眼","正常状态下独立眨眼。"),
+            new("hurt","受击","受到有效伤害时短暂皱眉闭眼。"),
+            new("weak","虚弱","生命值低于 35% 时半睁眼，恢复至 45% 后解除。"),
+            new("oxygen","缺氧","氧气低于 40 持续 0.5 秒后眯眼喘气，恢复至 55 后解除。"),
+            new("stun","眩晕","连续眩晕 0.5 秒后眼神涣散。"),
+            new("rest","昏迷与死亡闭眼","失去意识时闭眼，复苏时逐渐睁开。")
+        ];
+        foreach(var item in All)add(item);
+    }
+    internal static bool On(Effect effect)=>All.Length==0||All[(int)effect].Value;
+}
+
+internal sealed class Expression
+{
+    readonly Blink blink=new();
+    bool weak,breathless,attached;
+    double last=double.NaN,lowSince=double.NaN,stunSince=double.NaN,hit=double.NegativeInfinity;
+    internal void Attach(Character c)
+    {
+        if(attached)return;
+        c.OnAttacked+=Attacked;
+        attached=true;
+    }
+    internal void Detach(Character c)
+    {
+        if(attached)c.OnAttacked-=Attacked;
+        attached=false;
+    }
+    void Attacked(Character attacker,AttackResult result)=>Hit(Timing.TotalTimeUnpaused,result.Damage);
+    internal void Hit(double now,float damage)
+    {
+        if(damage>0&&FaceSettings.On(Effect.Hurt))hit=now;
+    }
+    internal EyePose Sample(double now,Character c)=>Sample(now,c.IsDead,c.IsUnconscious,
+        c.MaxVitality>0?c.Vitality/c.MaxVitality:1,c.Oxygen,c.CharacterHealth.Stun>0);
+
+    internal EyePose Sample(double now,bool dead,bool unconscious,float health,float oxygen,bool stunned)
+    {
+        if(now<last){
+            hit=double.NegativeInfinity;
+            lowSince=stunSince=double.NaN;
+            weak=breathless=false;
+        }
+        last=now;
+        bool rest=dead||unconscious;
+        var normal=blink.Sample(now,dead,unconscious);
+        if(rest){
+            hit=double.NegativeInfinity;
+            lowSince=stunSince=double.NaN;
+            weak=breathless=false;
+            return FaceSettings.On(Effect.Rest)?EyePose.Closed:EyePose.Open;
+        }
+        weak=health<(weak ? .45f : .35f);
+        if(oxygen>=55){breathless=false;lowSince=double.NaN;}
+        else if(!breathless){
+            if(oxygen>=40)lowSince=double.NaN;
+            else if(double.IsNaN(lowSince))lowSince=now;
+            else if(now-lowSince>=.5)breathless=true;
+        }
+        if(!stunned)stunSince=double.NaN;
+        else if(double.IsNaN(stunSince))stunSince=now;
+        double elapsed=now-hit;
+        if(FaceSettings.On(Effect.Hurt)&&elapsed>=0&&elapsed<.35)
+            return elapsed<.22?EyePose.Hurt:elapsed<.29?EyePose.Narrow:EyePose.Half;
+        if(FaceSettings.On(Effect.Stun)&&now-stunSince>=.5)return EyePose.Dazed;
+        if(FaceSettings.On(Effect.Oxygen)&&breathless)return (now-lowSince-.5)%1.15<.55?EyePose.Gasp:EyePose.Pant;
+        if(FaceSettings.On(Effect.Weak)&&weak)return EyePose.Weak;
+        bool animate=blink.Waking ? FaceSettings.On(Effect.Rest) : FaceSettings.On(Effect.Blink);
+        return animate ? normal : EyePose.Open;
+    }
+}

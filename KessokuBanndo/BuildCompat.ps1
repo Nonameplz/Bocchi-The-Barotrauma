@@ -19,6 +19,27 @@ try{
  $csc=Join-Path $sdk.FullName 'Roslyn/bincore/csc.dll'
  foreach($dir in 'Config','Plugins'){[void][IO.Directory]::CreateDirectory("$pack/$dir")}
  & ./BuildArt.ps1 -Package $pack -RepackArt:$RepackArt
+ # Decode the exact staged heads for the offline renderer without a graphics device.
+ Add-Type -AssemblyName System.Drawing
+ $faces=[IO.Directory]::CreateDirectory("$work/FaceTests").FullName
+ foreach($name in 'Hitori','RyoYamada','Kita','Nijika','Seika'){
+    $paths=@("$pack/$name/HeadMotion.png","$pack/$name/HeadShort.png","$pack/Textures/female$($name.ToLowerInvariant())_heads.png")
+    if($name -eq 'RyoYamada'){$paths+=@("$pack/$name/HeadLeft.png","$pack/$name/HeadLeftShort.png")}
+    foreach($path in $paths){
+       $profile=if($path -like '*HeadLeft*'){'RyoLeft'}elseif($name -eq 'RyoYamada'){'Ryo'}else{$name}
+       $image=[Drawing.Bitmap]::FromFile($path)
+       try{
+          if($image.Width -ne 128 -or $image.Height -ne 128){throw "Unexpected head dimensions $path"}
+          $data=$image.LockBits([Drawing.Rectangle]::new(0,0,128,128),'ReadOnly','Format32bppArgb')
+          try{
+             $bytes=[byte[]]::new(65536)
+             if($data.Stride -ne 512){throw "Invalid stride $path"}
+             [Runtime.InteropServices.Marshal]::Copy($data.Scan0,$bytes,0,$bytes.Length)
+             [IO.File]::WriteAllBytes("$faces/$profile.$([IO.Path]::GetFileNameWithoutExtension($path)).bgra",$bytes)
+          }finally{$image.UnlockBits($data)}
+       }finally{$image.Dispose()}
+    }
+ }
  Copy-Item Source/Config/HairWhitelist.txt "$pack/Config"
  $rigPath=Join-Path $Game 'Content/Characters/Human/Ragdolls/HumanDefaultRagdoll.xml'
  [xml]$rig=Get-Content -LiteralPath $rigPath -Raw

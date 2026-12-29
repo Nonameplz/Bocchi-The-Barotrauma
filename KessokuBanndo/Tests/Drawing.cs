@@ -24,7 +24,7 @@ public class RecordingBatch:DispatchProxy
     {
         var batch=Create<ISpriteBatch,RecordingBatch>();
         var calls=((RecordingBatch)batch).Calls;
-        var heads=Enumerable.Range(0,4).Select(_=>Blank<BandHead>()).ToArray();
+        var heads=Enumerable.Range(0,Enum.GetValues<EyePose>().Length).Select(_=>Blank<BandHead>()).ToArray();
         typeof(BandHead).GetField("frames",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(heads[0],heads[1..]);
         foreach(var pose in Enum.GetValues<EyePose>()){
         var head=heads[0].WithEyes(pose);
@@ -42,7 +42,7 @@ public class RecordingBatch:DispatchProxy
             calls.Clear();
         }
         }
-        Console.WriteLine("PASS 4 cached eye stages x 3 cap crops x 2 directions");
+        Console.WriteLine($"PASS {heads.Length} cached face stages x 3 cap crops x 2 directions");
         var sprite=Blank<MotionSprite>();
         typeof(Sprite).GetProperty("texture",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(sprite,Blank<Texture2D>());
         var src=Blank<Sprite>();
