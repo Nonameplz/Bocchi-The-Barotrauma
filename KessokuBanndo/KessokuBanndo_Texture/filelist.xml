@@ -1,0 +1,4 @@
+<contentpackage name="kessoku banndo" corepackage="false" gameversion="1.15.41.0" modversion="0.4.10">
+  <Character file="%ModDir%/Characters/Human.xml" />
+  <PluginInfo file="%ModDir%/Plugins/PluginInfo.xml" />
+</contentpackage>

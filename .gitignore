@@ -7,13 +7,18 @@ obj/
 *.user
 *.suo
 
-# Generated mod packages
-/KessokuBanndo/KessokuBanndo_Texture/
-/ModPackages/
+# Keep unpacked mod files and scripts. Exclude distribution archives.
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.bundle
 
 # Archived projects and private conversation exports
 /历史工程/
 /barotrauma-character-mod/
-/barotrauma-character-mod.zip
+/ModPackages/History/
 /对话记录.html
 /对话记录.md
