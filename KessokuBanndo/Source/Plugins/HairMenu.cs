@@ -59,8 +59,8 @@ internal sealed partial class HairMenu
         hats=Button(tabs,.32f,Anchor.CenterLeft,"帽子",()=>Select(false));
         helmets=Button(tabs,.32f,Anchor.Center,"头盔",()=>Select(true));
         clothes=Button(tabs,.32f,Anchor.CenterRight,"服装",()=>Select(null));
-        BindCount(hats,HairCount("帽子",Items(false)));
-        BindCount(helmets,HairCount("头盔",Items(true)));
+        BindCount(hats,TabCount(false));
+        BindCount(helmets,TabCount(true));
 
         hairActions=Row(.075f);
         Batch(hairActions,Anchor.CenterLeft,"本页全选",true);
@@ -81,7 +81,8 @@ internal sealed partial class HairMenu
         Refresh();
     }
 
-    static Option[] Items(bool helmets)=>HairSettings.Sections.Where(s=>s.Helmet).SelectMany(s=>s.Items).ToArray();
+    internal static GUITextBlock.TextGetterHandler TabCount(bool helmets)
+        =>HairCount(helmets?"头盔":"帽子",HairSettings.Sections.Where(s=>s.Helmet==helmets).SelectMany(s=>s.Items).ToArray());
     GUIFrame Row(float height)=>new(new RectTransform(new Vector2(1f,height),content.RectTransform),null);
 
     static GUIButton Button(GUIFrame row,float width,Anchor anchor,string title,Action click)

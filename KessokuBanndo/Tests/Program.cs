@@ -93,10 +93,16 @@ class Checks
             groups.SelectMany(g=>g.Items).SequenceEqual(entries),"all settings grouped once");
         var hats=groups.Where(g=>!g.Helmet).SelectMany(g=>g.Items).ToArray();
         var helmets=groups.Where(g=>g.Helmet).SelectMany(g=>g.Items).ToArray();
-        var hatLabel=HairMenu.HairCount("帽子",hats);
-        var helmetLabel=HairMenu.HairCount("头盔",helmets);
+        var hatLabel=HairMenu.TabCount(false);
+        var helmetLabel=HairMenu.TabCount(true);
         var groupLabel=HairMenu.HairCount("分组",groups[0].Items,()=>page.Open(groups[0]));
         var initial=hatLabel().Value;
+        HairSettings.StageCategory(false,true);
+        HairSettings.StageCategory(true,false);
+        Must(hatLabel().Value=="帽子  9/9"&&helmetLabel().Value=="头盔  0/6","all hats, no helmets");
+        hats[0].Stage(false);
+        Must(hatLabel().Value=="帽子  8/9"&&helmetLabel().Value=="头盔  0/6","hat-only edit");
+        foreach(var entry in entries)entry.Revert();
         Must(groupLabel().Value.Contains("−"),"expanded count");
         Must(hats.Length==9 && helmets.Length==6 && groups.Count(page.Visible)==3 &&
              groups.Single(page.Open).Items[0].Identifier==new Identifier("keephair_baseballcap"),"initial page");
