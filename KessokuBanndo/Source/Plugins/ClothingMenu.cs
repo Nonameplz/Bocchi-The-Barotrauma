@@ -24,14 +24,7 @@ internal sealed partial class HairMenu
         var actions=Row(.075f);
         clothingControls.Add(actions);
         var all=Clothing.Items.Select(item=>item.Id).ToArray();
-        int lastCount=-1;
-        clothes.OnAddedToGUIUpdateList+=_=>{
-            int count=0;
-            foreach(var id in all)if(selected.Checked(id))count++;
-            if(count==lastCount)return;
-            lastCount=count;
-            clothes.Text=$"服装    {count}/{all.Length}";
-        };
+        BindCount(clothes,CountLabel("服装",all,selected.Checked));
         Button(actions,.32f,Anchor.CenterLeft,"全选",()=>selected.Stage(all,true)).ToolTip="勾选所有已加载的服装。";
         Button(actions,.32f,Anchor.Center,"清空",()=>selected.Stage(all,false)).ToolTip="取消勾选所有已加载的服装。";
         Button(actions,.32f,Anchor.CenterRight,"本页默认",()=>{
@@ -49,18 +42,8 @@ internal sealed partial class HairMenu
                 RefreshClothing();
                 return true;
             };
-            int last=-1;
-            bool wasOpen=false;
-            header.OnAddedToGUIUpdateList+=_=>{
-                int count=0;
-                foreach(var item in entries)if(selected.Checked(item.Id))count++;
-                bool open=expandedClothing.Contains(header);
-                if(last==count&&wasOpen==open)return;
-                last=count;
-                wasOpen=open;
-                header.Text=$"  {(open?"−":"+")}  {group.Key}    {count}/{entries.Length}";
-            };
             if(clothingGroups.Count==0)expandedClothing.Add(header);
+            BindCount(header,CountLabel(group.Key,entries,item=>selected.Checked(item.Id),()=>expandedClothing.Contains(header)));
             var rows=new List<GUIFrame>();
             foreach(var item in entries){
                 var row=Row(.068f);

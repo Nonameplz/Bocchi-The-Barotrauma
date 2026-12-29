@@ -139,9 +139,11 @@ internal sealed class AppendHeads
         static void Postfix(Tags __1,ref IEnumerable<ContentXElement> __result)
         {
             // Keep the indices and the game's EmptyWearable for random selection.
-            // No changes to the other pack's shared elements or the item system.
+            // Limb.GetWearableSprite requires real sprites for Herpes and Husk.
             if(__result!=null && Owns(__1))__result=__result.Select(w=>
                 w.Name.LocalName.Equals("Wearable",StringComparison.OrdinalIgnoreCase)
+                    && Enum.TryParse<WearableType>(w.GetAttributeString("type",""),true,out var type)
+                    && type is WearableType.Hair or WearableType.Beard or WearableType.Moustache or WearableType.FaceAttachment
                     ? new ContentXElement(null,new XElement("EmptyWearable",w.GetAttributeString("type",""),
                         new XAttribute("commonness",0))) : w);
         }

@@ -1,9 +1,9 @@
-kessoku banndo · 五人合集 v0.5.0
+kessoku banndo · 五人合集 v0.5.3
 Windows · Barotrauma 1.15.41.0
 
 默认安装多人物兼容版
 1. 关闭游戏，备份存档和已有的自定义 Config/HairWhitelist.txt。
-2. 解压 ModPackages/Compat/KessokuBanndo-Compat-0.5.0-Windows.zip 到游戏 LocalMods，确认 LocalMods/KessokuBanndo_Compat/filelist.xml 存在。
+2. 解压 ModPackages/Compat/KessokuBanndo-Compat-0.5.3-Windows.zip 到游戏 LocalMods，确认 LocalMods/KessokuBanndo_Compat/filelist.xml 存在。
 3. 启用 kessoku banndo - Compat，停用标准版 kessoku banndo 和旧单人包。保留需要配合的其他头像、发型 Mod。核对 C# 插件来源后再加载。
 4. 在 F3 确认 [KB Compat] Added 5 presets，进入女性头像列表选择追加的五人。仅原版基础上为第 17～21 位，其他人物包可能改变顺序位置。联机与回退详见 人物兼容版.md。
 
@@ -44,4 +44,4 @@ Windows · Barotrauma 1.15.41.0
 Build.ps1 和旧入口 BuildQuintet.ps1 默认仅生成 ModPackages/Compat 下的兼容版 ZIP。默认使用 Art 内各角色的现有图集，需要重排分件时先备份再加 -RepackArt。构建不会写入游戏目录。
 
 可选标准版
-仅在需要覆盖 Human.xml 时给 Build.ps1 加 -Standard，生成 ModPackages/KessokuBanndo-0.5.0-Windows.zip。解压到游戏 LocalMods 后启用 kessoku banndo，停用兼容版及其他覆盖 Human 的人物包。
+仅在需要覆盖 Human.xml 时给 Build.ps1 加 -Standard，生成 ModPackages/KessokuBanndo-0.5.3-Windows.zip。解压到游戏 LocalMods 后启用 kessoku banndo，停用兼容版及其他覆盖 Human 的人物包。

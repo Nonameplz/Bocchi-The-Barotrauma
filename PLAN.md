@@ -2,11 +2,26 @@
 
 更新于 2026-12-29 · Windows · Barotrauma 1.15.41.0
 
-**默认开发、构建、安装与验收使用多人物兼容版。** 下载 [v0.5.0 兼容测试版](ModPackages/Compat/KessokuBanndo-Compat-0.5.0-Windows.zip)，标准版仅按需构建。请勿同时启用。后藤一里单人版 v0.5.5 的编号独立于合集。
+**默认开发、构建、安装与验收使用多人物兼容版。** 下载 [v0.5.3 兼容测试版](ModPackages/Compat/KessokuBanndo-Compat-0.5.3-Windows.zip)，标准版仅按需构建。请勿同时启用。后藤一里单人版 v0.5.5 的编号独立于合集。
 
 [标准版安装包](ModPackages/KessokuBanndo-0.4.10-Windows.zip) · [安装与回退](KessokuBanndo/使用说明.txt) · [五人进度与静态参考图](当前进度.md) · [原工程](历史工程/) · [前期对话](对话记录.md)
 
+## v0.5.3 白名单计数
+
+- [x] 分类与分组计数离线测试通过，已安装并校验。
+- [ ] 游戏内确认勾选后立即更新，跨页和取消设置后数字正确。
+
+## v0.5.1 战役加载修复验收
+
+- [x] 已回退握拳改动，恢复五人原手型并保留默认自动安装。
+
+- [x] 五人保留 Herpes 和 Husk 状态精灵，客户端与服务端离线测试通过。
+- [ ] 安装修复版后载入原单人战役，检查船员生成、换装和再次读档。
+
 ## v0.5.0 动态表情验收
+
+- [x] 本地安装并校验兼容版，游戏配置已从工坊 v0.4.8 切换至本地 v0.5.0。
+- [ ] 首次启动检查 F3 中的 `[KB Compat] Added 5 presets`，进关卡确认 `preset matched`。
 
 - [x] [客户端眼部动画](KessokuBanndo/Source/Plugins/Blink.cs)覆盖五人六种侧脸。按船员独立计时，使用游戏未暂停时间。昏迷和死亡优先闭眼，复苏后恢复眨眼。
 - [x] [离线测试](KessokuBanndo/Tests/BlinkChecks.cs)覆盖四种眼部状态、同帧重复绘制、时间重置、角色隔离、透明度、泪痣及眼部边界。
@@ -66,7 +81,7 @@
 - [x] 已备份 v0.4.5，安装 v0.4.6 并核对 56 个文件和 37 个头像预设。配置中保留了原有模组组合，单独启用测试待做。
 - [ ] 启用 **kessoku banndo - Compat** 并应用，停用标准版和旧单人包。出现插件授权提示时，核对来源并确认信任后再加载。
 - [ ] 新建临时单人局，分别测试女性头像列表中追加的五人。先在安全舱内卸下遮挡外观的制服和外套。
-- [ ] F3 检查 [KessokuBanndo Motion 0.5.0] Client ready 与五人的 preset matched 日志，记录异常和恢复情况。
+- [ ] F3 检查 [KessokuBanndo Motion 0.5.3] Client ready 与五人的 preset matched 日志，记录异常和恢复情况。
 
 ### 在人物编辑器中查看
 

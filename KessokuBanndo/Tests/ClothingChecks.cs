@@ -67,6 +67,15 @@ static class ClothingChecks
             }
         }
         var ids=Clothing.Items.Select(i=>i.Id).ToHashSet();
+        var label=HairMenu.CountLabel("服装",ids.ToArray(),list.Checked);
+        Check(label().Value=="服装  0/57","initial clothing total");
+        list.Stage(ids,true);
+        Check(label().Value=="服装  57/57","all clothing");
+        list.Stage(new[]{ids.First()},false);
+        Check(label().Value=="服装  56/57","one unchecked");
+        list.Revert();
+        Check(label().Value=="服装  0/57","cancel clothing");
+        Console.WriteLine("PASS live clothing totals, bulk, single and revert");
         Check(ids.Count==57&&Clothing.Items.Count(i=>i.Group=="外套与护甲")==5,"52 inner and 5 outer garments");
         foreach(string id in new[]{"divingsuit","abyssdivingsuit","combatdivingsuit","respawndivingsuit",
             "brokendivingsuit","clownexosuit","pucs","exosuit"})

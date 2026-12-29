@@ -93,16 +93,23 @@ class Checks
             groups.SelectMany(g=>g.Items).SequenceEqual(entries),"all settings grouped once");
         var hats=groups.Where(g=>!g.Helmet).SelectMany(g=>g.Items).ToArray();
         var helmets=groups.Where(g=>g.Helmet).SelectMany(g=>g.Items).ToArray();
+        var hatLabel=HairMenu.HairCount("帽子",hats);
+        var helmetLabel=HairMenu.HairCount("头盔",helmets);
+        var groupLabel=HairMenu.HairCount("分组",groups[0].Items,()=>page.Open(groups[0]));
+        var initial=hatLabel().Value;
+        Must(groupLabel().Value.Contains("−"),"expanded count");
         Must(hats.Length==9 && helmets.Length==6 && groups.Count(page.Visible)==3 &&
              groups.Single(page.Open).Items[0].Identifier==new Identifier("keephair_baseballcap"),"initial page");
         page.Toggle(groups[0]);page.Toggle(groups[2]);
         HairSettings.StageCategory(false,false);
+        Must(hatLabel().Value=="帽子  0/9"&&groupLabel().Value=="  +  分组  0/2","collapsed cleared count");
         Must(hats.All(s=>!s.PendingValue && s.Value==s.DefaultValue) &&
             helmets.All(s=>!s.HasPendingChanges),"stage hats including collapsed sections");
         hats[0].Stage(true);
         page.Select(true);
         Must(groups.Count(page.Visible)==2 && groups.Single(page.Open)==groups[3],"helmet page");
         HairSettings.StageCategory(true,true);
+        Must(hatLabel().Value=="帽子  1/9"&&helmetLabel().Value=="头盔  6/6","live tab counts");
         Must(helmets.All(s=>s.PendingValue && s.Value==s.DefaultValue) && hats.Count(s=>s.PendingValue)==1,
             "helmet selection does not alter hats");
         page.Toggle(groups[4]);page.Select(false);
@@ -111,9 +118,12 @@ class Checks
         Must(hats.All(s=>!s.HasPendingChanges)&&helmets.All(s=>s.PendingValue),"defaults limited to current page");
         foreach(var entry in entries)entry.Revert();
         Must(entries.All(s=>!s.HasPendingChanges),"cancel across tabs");
+        Must(hatLabel().Value==initial,"reverted tab count");
         HairSettings.StageCategory(true,true);
         foreach(var entry in entries)entry.Apply();
         Must(helmets.All(s=>s.Value)&&hats.All(s=>s.Value==s.DefaultValue),"apply all on one page");
+        Must(helmetLabel().Value=="头盔  6/6","applied tab count");
+        Console.WriteLine("PASS live hat and helmet totals, collapsed groups, revert and apply");
         HairSettings.StageCategory(true,null);
         Must(helmets.All(s=>s.Value&&s.PendingValue==s.DefaultValue),"page defaults remain pending");
         foreach(var entry in entries)entry.Apply();

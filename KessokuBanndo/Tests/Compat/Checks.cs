@@ -66,6 +66,18 @@ static class TestCompat
             Check(foreignHair.SequenceEqual(new[]{hair,exclusive,empty}),"guest hair order");
             Check(info.FilterElements(choices,original[16].TagSet,WearableType.Hair)
                 .SequenceEqual(new[]{hair,empty}),"vanilla hair order");
+            // Limb.GetWearableSprite takes the first status overlay and requires its sprite.
+            foreach(var type in new[]{WearableType.Herpes,WearableType.Husk}){
+                var status=new ContentXElement(null,human.Descendants("Wearable")
+                    .First(e=>string.Equals((string?)e.Attribute("type"),type.ToString(),StringComparison.OrdinalIgnoreCase)));
+                foreach(var preset in other.Heads.Skip(34)){
+                    var layer=info.FilterElements(new[]{status},preset.TagSet,type).First();
+                    var sprite=layer.GetChildElement("sprite");
+                    Check(ReferenceEquals(layer,status)&&sprite!=null,"missing status sprite "+type);
+                    Check(info.FilterElements(new[]{status},preset.TagSet).Single()==status,"mixed status "+type);
+                }
+            }
+            Console.WriteLine("PASS 5 presets x Herpes/Husk status sprites");
             foreach(string suffix in new[]{"","_heads","_mask","_heads_mask"}){
                 string template="Other/[GENDER][HG]"+suffix+".png";
                 Check(other.ReplaceVars(template,original[33])=="Other/femaleguest"+suffix+".png","other mod paths");

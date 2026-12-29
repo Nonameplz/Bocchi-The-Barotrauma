@@ -59,8 +59,8 @@ internal sealed partial class HairMenu
         hats=Button(tabs,.32f,Anchor.CenterLeft,"帽子",()=>Select(false));
         helmets=Button(tabs,.32f,Anchor.Center,"头盔",()=>Select(true));
         clothes=Button(tabs,.32f,Anchor.CenterRight,"服装",()=>Select(null));
-        CountLabel(hats,"帽子",Items(false));
-        CountLabel(helmets,"头盔",Items(true));
+        BindCount(hats,HairCount("帽子",Items(false)));
+        BindCount(helmets,HairCount("头盔",Items(true)));
 
         hairActions=Row(.075f);
         Batch(hairActions,Anchor.CenterLeft,"本页全选",true);
@@ -74,7 +74,7 @@ internal sealed partial class HairMenu
                 section.Name,Alignment.CenterLeft,"GUIButtonSmall");
             header.OnClicked=(_,_)=>{nav.Toggle(section);Refresh();return true;};
             header.ToolTip="点击展开或收起。数字表示已勾选数和装备总数。";
-            CountLabel(header,section.Name,section.Items,section);
+            BindCount(header,HairCount(section.Name,section.Items,()=>nav.Open(section)));
             groups.Add((section,header,section.Items.Select(Checkbox).ToArray()));
         }
         BuildClothing();
@@ -99,23 +99,34 @@ internal sealed partial class HairMenu
         b.ToolTip=keep==null?"按发型白名单恢复本页默认值，包括收起的分组。":"对本页所有装备生效，包括收起的分组。";
     }
 
-    void CountLabel(GUIButton button,string title,Option[] options,Section? section=null)
+    // Nested tab buttons may be drawn without their own AddToGUIUpdateList callback.
+    // Read pending values when the game draws the label, including after Revert.
+    static void BindCount(GUIButton button,GUITextBlock.TextGetterHandler getter)
+    {
+        button.TextBlock.AutoScaleHorizontal=true;
+        button.TextBlock.TextGetter=getter;
+        button.Text=getter();
+    }
+
+    internal static GUITextBlock.TextGetterHandler HairCount(string title,Option[] items,Func<bool>? open=null)
+        =>CountLabel(title,items,item=>item.PendingValue,open);
+
+    internal static GUITextBlock.TextGetterHandler CountLabel<T>(string title,T[] items,Func<T,bool> selected,Func<bool>? expanded=null)
     {
         int previous=-1;
-        bool wasOpen=false;
-        void Update(GUIComponent _)
-        {
+        bool? wasOpen=null;
+        LocalizedString label=title;
+        return ()=>{
             int count=0;
-            foreach(var option in options)if(option.PendingValue)count++;
-            bool open=section!=null&&nav.Open(section);
-            if(previous==count&&open==wasOpen)return;
+            foreach(var item in items)if(selected(item))count++;
+            bool? open=expanded?.Invoke();
+            if(previous==count&&open==wasOpen)return label;
             previous=count;
             wasOpen=open;
-            string marker=section==null?"":open?"  −  ":"  +  ";
-            button.Text=$"{marker}{title}    {count}/{options.Length}";
-        }
-        button.OnAddedToGUIUpdateList+=Update;
-        Update(button);
+            string marker=open switch { true=>"  −  ",false=>"  +  ",null=>"" };
+            label=$"{marker}{title}  {count}/{items.Length}";
+            return label;
+        };
     }
 
     GUIFrame Checkbox(Option option)
