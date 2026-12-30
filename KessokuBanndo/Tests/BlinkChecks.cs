@@ -71,12 +71,12 @@ internal static class BlinkChecks
         actor.Attach(character);actor.Attach(character);
         Check(character.OnAttacked?.GetInvocationList().Length==1,"single damage subscription");
         character.OnAttacked!.Invoke(character,new Barotrauma.AttackResult(5f));
-        Check(actor.Sample(Barotrauma.Timing.TotalTimeUnpaused,false,false,1,100,false)==EyePose.Hurt,"game damage event");
+        Check(actor.Sample(Barotrauma.Timing.TotalTimeUnpaused,false,false,1,100,false,false,false)==EyePose.Hurt,"game damage event");
         actor.Detach(character);
         Check(character.OnAttacked==null,"subscription cleanup");
         actor=new Expression();
         EyePose At(double t,float hp=1,float oxygen=100,bool stun=false,bool asleep=false)=>
-            actor.Sample(t,false,asleep,hp,oxygen,stun);
+            actor.Sample(t,false,asleep,hp,oxygen,stun,inWater:false,wearingDivingSuit:true);
         Check(At(0)==EyePose.Open&&At(.1,.34f)==EyePose.Weak&&At(.2,.44f)==EyePose.Weak&&At(.3,.45f)==EyePose.Open,"weak thresholds");
         Check(At(.4,.3f,39)==EyePose.Weak&&At(.89,.3f,39)==EyePose.Weak&&At(.91,.3f,39)==EyePose.Gasp,"low oxygen delay");
         Check(At(1.5,.3f,54,true)==EyePose.Pant&&At(2,.3f,54,true)==EyePose.Dazed,"pant and stun");
@@ -88,6 +88,7 @@ internal static class BlinkChecks
         actor.Hit(2.4,1);
         Check(At(2.41,asleep:true)==EyePose.Closed&&At(2.43)==EyePose.Narrow&&At(2.6)==EyePose.Open,"rest overrides hit");
         Check(At(0)==EyePose.Open&&At(.1,1,20)==EyePose.Open&&At(.61,1,20)==EyePose.Gasp&&At(.62,1,55)==EyePose.Open,"reset and oxygen recovery");
+        Breathing();
         foreach(var option in FaceSettings.All){
             option.Stage(false);Check(option.Value&&!option.PendingValue,"pending");
             option.Revert();Check(option.PendingValue,"cancel");
@@ -98,9 +99,34 @@ internal static class BlinkChecks
         }
         actor.Hit(1,5);
         Check(At(1,.1f,10,true)==EyePose.Open&&At(2,.1f,10,true)==EyePose.Open&&
-            actor.Sample(3,true,false,0,0,true)==EyePose.Open,"disabled");
+            actor.Sample(3,true,false,0,0,true,false,true)==EyePose.Open,"disabled");
         foreach(var option in FaceSettings.All)option.ResetToDefault();
         Console.WriteLine("PASS six settings, expression priority, hysteresis, pause, hit, recovery and reset");
+    }
+
+    static void Breathing()
+    {
+        foreach(bool wet in new[]{false,true})
+        foreach(bool suit in new[]{false,true}){
+            var face=new Expression();
+            // Low vitality provides a deterministic fallback when breathing is blocked.
+            EyePose At(double time)=>face.Sample(time,false,false,.25f,20,false,wet,suit);
+            bool allowed=!wet&&suit;
+            Check(At(0)==EyePose.Weak&&At(.49)==EyePose.Weak,"oxygen delay");
+            Check(At(.5)==(allowed?EyePose.Gasp:EyePose.Weak),"dry suit inhale");
+            Check(At(1.1)==(allowed?EyePose.Pant:EyePose.Weak),"dry suit exhale");
+        }
+        foreach(bool enterWater in new[]{true,false}){
+            var face=new Expression();
+            EyePose At(double time,bool blocked=false,float oxygen=20)=>
+                face.Sample(time,false,false,.25f,oxygen,false,blocked&&enterWater,!blocked||enterWater);
+            Check(At(0)==EyePose.Weak&&At(.4,true)==EyePose.Weak&&At(.5)==EyePose.Weak&&At(.99)==EyePose.Weak,
+                "interruption clears partial delay");
+            Check(At(1)==EyePose.Gasp&&At(1.6)==EyePose.Pant&&At(1.61,true)==EyePose.Weak,"stop immediately");
+            Check(At(1.7,false,45)==EyePose.Weak&&At(2)==EyePose.Weak&&At(2.5)==EyePose.Gasp,
+                "fresh oxygen trigger after resurfacing or equipping");
+        }
+        Console.WriteLine("PASS dry/wet x equipped/unequipped, inhale, exhale, priority and timer reset");
     }
 
     static void Frames(string folder)

@@ -24,7 +24,7 @@ internal static class FaceSettings
             new("blink","自然眨眼","正常状态下独立眨眼。"),
             new("hurt","受击","受到有效伤害时短暂皱眉闭眼。"),
             new("weak","虚弱","生命值低于 35% 时半睁眼，恢复至 45% 后解除。"),
-            new("oxygen","缺氧","氧气低于 40 持续 0.5 秒后眯眼喘气，恢复至 55 后解除。"),
+            new("oxygen","缺氧","仅在水外穿着潜水服时，氧气低于 40 持续 0.5 秒后喘气。入水、脱下潜水服或氧气恢复至 55 时停止。"),
             new("stun","眩晕","连续眩晕 0.5 秒后眼神涣散。"),
             new("rest","昏迷与死亡闭眼","失去意识时闭眼，复苏时逐渐睁开。")
         ];
@@ -55,9 +55,11 @@ internal sealed class Expression
         if(damage>0&&FaceSettings.On(Effect.Hurt))hit=now;
     }
     internal EyePose Sample(double now,Character c)=>Sample(now,c.IsDead,c.IsUnconscious,
-        c.MaxVitality>0?c.Vitality/c.MaxVitality:1,c.Oxygen,c.CharacterHealth.Stun>0);
+        c.MaxVitality>0?c.Vitality/c.MaxVitality:1,c.Oxygen,c.CharacterHealth.Stun>0,
+        c.InWater,Clothing.WearingDivingSuit(c));
 
-    internal EyePose Sample(double now,bool dead,bool unconscious,float health,float oxygen,bool stunned)
+    internal EyePose Sample(double now,bool dead,bool unconscious,float health,float oxygen,bool stunned,
+        bool inWater,bool wearingDivingSuit)
     {
         if(now<last){
             hit=double.NegativeInfinity;
@@ -74,7 +76,8 @@ internal sealed class Expression
             return FaceSettings.On(Effect.Rest)?EyePose.Closed:EyePose.Open;
         }
         weak=health<(weak ? .45f : .35f);
-        if(oxygen>=55){breathless=false;lowSince=double.NaN;}
+        // Stop both breathing frames and discard any partial low-oxygen delay.
+        if(inWater||!wearingDivingSuit||oxygen>=55){breathless=false;lowSince=double.NaN;}
         else if(!breathless){
             if(oxygen>=40)lowSince=double.NaN;
             else if(double.IsNaN(lowSince))lowSince=now;

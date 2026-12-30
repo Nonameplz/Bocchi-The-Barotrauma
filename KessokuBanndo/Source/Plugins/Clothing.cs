@@ -53,6 +53,11 @@ internal static class Clothing
 
     internal sealed record Entry(Identifier Id,string Label,string Group);
     static readonly Dictionary<Identifier,Entry> catalogue=new();
+    static readonly HashSet<Identifier> divingSuits=new();
+    internal static bool IsDivingSuit(Identifier id)=>divingSuits.Contains(id);
+    // Read the actual equipment slot, independent of visible sprites and the whitelist.
+    internal static bool WearingDivingSuit(Character c)=>
+        c.Inventory?.GetItemInLimbSlot(InvSlotType.OuterClothes)?.Prefab is { } p && IsDivingSuit(p.Identifier);
     internal static IEnumerable<Entry> Items=>catalogue.Values;
     internal static Switch Enabled {get;private set;}=new();
     internal static Selection List {get;private set;}=new();
@@ -64,14 +69,18 @@ internal static class Clothing
         register(List);
     }
 
-    internal static string? Category(XElement config,Identifier id,IEnumerable<Identifier> tags)
+    static string? Category(XElement config,Identifier id,IEnumerable<Identifier> tags,out bool suit)
     {
-        bool inner=false,outer=false;
+        bool inner=false,outer=false,pressure=false,positivePressure=false;
+        suit=false;
         foreach(var e in config.Elements()){
             if(!e.Name.LocalName.Equals("Wearable",StringComparison.OrdinalIgnoreCase))continue;
             // Some third-party pressure suits omit the vanilla diving tags.
-            if(e.DescendantsAndSelf().Attributes().Any(a=>
-                a.Name.LocalName.Equals("pressureprotection",StringComparison.OrdinalIgnoreCase)))return null;
+            foreach(var attr in e.DescendantsAndSelf().Attributes()){
+                if(!attr.Name.LocalName.Equals("pressureprotection",StringComparison.OrdinalIgnoreCase))continue;
+                pressure=true;
+                positivePressure|=float.TryParse(attr.Value,System.Globalization.CultureInfo.InvariantCulture,out var value)&&value>0;
+            }
             string slots=e.GetAttributeString("slots","");
             foreach(string s in slots.Split(new[]{',','+'},StringSplitOptions.TrimEntries)){
                 if(s.Equals("InnerClothes",StringComparison.OrdinalIgnoreCase))inner=true;
@@ -79,8 +88,17 @@ internal static class Clothing
             }
         }
         if(!inner&&!outer)return null;
-        if(tags.Any(t=>t.Value.ToLowerInvariant() is "diving" or "deepdiving" or "deepdivinglarge" or "divingsuit"
-            or "divinggear_wearableindoors")||id.Value.Contains("divingsuit",StringComparison.OrdinalIgnoreCase))return null;
+        // Broad diving tags protect gear from filtering but are not proof of a suit.
+        bool suitTag=id.Value.Contains("divingsuit",StringComparison.OrdinalIgnoreCase);
+        bool divingGear=false;
+        foreach(var tag in tags){
+            switch(tag.Value.ToLowerInvariant()){
+                case "divingsuit" or "deepdiving" or "deepdivinglarge": suitTag=true;break;
+                case "diving" or "divinggear_wearableindoors": divingGear=true;break;
+            }
+        }
+        suit=outer&&(suitTag||positivePressure);
+        if(pressure||suitTag||divingGear)return null;
         if(outer)return "外套与护甲";
         string key=id.Value.ToLowerInvariant();
         if(key.StartsWith("captain"))return "船长";
@@ -94,7 +112,9 @@ internal static class Clothing
 
     internal static void Add(XElement config,Identifier id,IEnumerable<Identifier> tags,Func<string> displayName)
     {
-        var group=Category(config,id,tags);
+        var group=Category(config,id,tags,out bool suit);
+        if(suit)divingSuits.Add(id);
+        else divingSuits.Remove(id);
         if(group==null)return;
         var label=displayName();
         catalogue[id]=new(id,string.IsNullOrWhiteSpace(label)?id.Value:label,group);
@@ -111,7 +131,7 @@ internal static class Clothing
             }
         }
     }
-    internal static void Clear(){catalogue.Clear();drawing=null;}
+    internal static void Clear(){catalogue.Clear();divingSuits.Clear();drawing=null;}
     internal static bool Allows(Identifier id)=>!Enabled.Value||!catalogue.ContainsKey(id)||List.Shows(id);
     static bool Visible(WearableSprite sprite)
     {

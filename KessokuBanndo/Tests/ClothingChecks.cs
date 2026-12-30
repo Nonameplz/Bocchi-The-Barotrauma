@@ -79,9 +79,15 @@ static class ClothingChecks
         Check(ids.Count==57&&Clothing.Items.Count(i=>i.Group=="外套与护甲")==5,"52 inner and 5 outer garments");
         foreach(string id in new[]{"divingsuit","abyssdivingsuit","combatdivingsuit","respawndivingsuit",
             "brokendivingsuit","clownexosuit","pucs","exosuit"})
-            Check(!ids.Contains(new(id)),"protected suit "+id);
-        Check(Clothing.Category(XElement.Parse("<Item><Wearable slots='OuterClothes'><StatusEffect PressureProtection='4000'/></Wearable></Item>"),
-            new("external_suit"),Array.Empty<Identifier>())==null,"untagged pressure suit");
+            Check(!ids.Contains(new(id))&&Clothing.IsDivingSuit(new(id)),"protected suit "+id);
+        Clothing.Add(XElement.Parse("<Item><Wearable slots='OuterClothes'><StatusEffect PressureProtection='4000'/></Wearable></Item>"),
+            new("external_suit"),Array.Empty<Identifier>(),()=>"suit");
+        Check(Clothing.IsDivingSuit(new("external_suit"))&&!Clothing.Items.Any(e=>e.Id==new Identifier("external_suit")),
+            "untagged pressure suit");
+        Check(!Clothing.IsDivingSuit(new("divingmask"))&&!Clothing.IsDivingSuit(new("bodyarmor")),"mask and armor");
+        Clothing.Add(XElement.Parse("<Item><Wearable slots='OuterClothes' PressureProtection='0'/></Item>"),
+            new("dive_vest"),new[]{new Identifier("diving")},()=>"vest");
+        Check(!Clothing.IsDivingSuit(new("dive_vest")),"generic diving tag without pressure protection");
         Check(ids.Contains(new("orangejumpsuit1"))&&ids.Contains(new("bodyarmor"))&&!ids.Contains(new("baseballcap"))&&!ids.Contains(new("divingsuit")),"vanilla slot detection");
         var custom=new Identifier("external_coat");
         Clothing.Add(XElement.Parse("<Item><wearable slots='Any, OuterClothes+RightHand'/></Item>"),custom,Array.Empty<Identifier>(),()=>"coat");
@@ -89,6 +95,21 @@ static class ClothingChecks
         var armor=Layer("bodyarmor",InvSlotType.OuterClothes,false);
         var cap=Layer("baseballcap",InvSlotType.Head,false);
         var suit=Layer("divingsuit",InvSlotType.OuterClothes,true);
+        var wearer=Blank<Character>();
+        Check(!Clothing.WearingDivingSuit(wearer),"no inventory");
+        var inventory=Blank<CharacterInventory>();
+        Field(wearer,"<Inventory>k__BackingField",inventory);
+        var slots=new Dictionary<InvSlotType,List<Inventory.ItemSlot>>();
+        Field(inventory,"slotsByType",slots);
+        var pocket=Blank<Inventory.ItemSlot>();
+        Field(pocket,"items",new List<Item>{suit.WearableComponent!.Item});
+        slots[InvSlotType.Any]=new(){pocket};
+        Check(!Clothing.WearingDivingSuit(wearer),"carried suit");
+        slots[InvSlotType.OuterClothes]=new(){pocket};
+        Check(Clothing.WearingDivingSuit(wearer),"equipped suit");
+        Field(pocket,"items",new List<Item>{armor.WearableComponent!.Item});
+        Check(!Clothing.WearingDivingSuit(wearer),"replaced by armor");
+        Console.WriteLine("PASS 8 diving suits, mod pressure suit, mask, armor, carried vs worn");
         var coat=Layer("external_coat",InvSlotType.OuterClothes,true);
         var all=new[]{uniform,armor,cap,coat};
         var guest=Mock(humans.Heads[0],all);
