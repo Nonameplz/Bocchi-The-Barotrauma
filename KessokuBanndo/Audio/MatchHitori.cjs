@@ -1,4 +1,4 @@
-// Usage: node MatchHitori.cjs <Barotrauma> <reference directory> <ffmpeg.exe>
+// Usage: node MatchHitori.cjs <Barotrauma> <reference directory> <ffmpeg.exe> [local comparison.wav]
 const fs=require('node:fs'), path=require('node:path'), cp=require('node:child_process')
 const [game,refs,ff]=process.argv.slice(2)
 if(!game||!refs||!ff)throw Error('Expected game, reference and FFmpeg paths')
@@ -80,11 +80,56 @@ function gains(env){
     return limit(delta,-8,8)*limit(f/320,0,1)*limit((12500-f)/3800,0,1)
   })
 }
+// Compress by overlap-adding similar waveforms, then resample to the exact
+// input length. Limit each join to +/- 7 ms around its original timestamp.
+const pitch=2**(-3/12),formant=1.16
+function shift(a){
+  const block=640,radius=310
+  const tmp=new Float32Array(Math.ceil(a.length*pitch)+block*2)
+  const sample=i=>a[i]??0
+  for(let t=0;t<tmp.length-block;t+=block){
+    const centre=Math.round(t/pitch)
+    let best=centre,score=-Infinity
+    if(t>0)for(let d=-radius;d<=radius;d++){
+      let cross=0,power=1e-8
+      for(let i=0;i<block;i+=3){
+        const x=tmp[t+i],y=sample(centre+d+i)
+        cross+=x*y;power+=x*x+y*y
+      }
+      const s=2*cross/power-.18*(d/radius)**2
+      if(s>score){score=s;best=centre+d}
+    }
+    for(let i=0;i<block;i++){
+      const mix=t===0?1:.5-.5*Math.cos(Math.PI*i/block)
+      tmp[t+i]=(1-mix)*tmp[t+i]+mix*sample(best+i)
+      tmp[t+block+i]=sample(best+block+i)
+    }
+  }
+  return a.map((_,i)=>{
+    const x=i*pitch,k=Math.floor(x),u=x-k
+    return tmp[k]*(1-u)+tmp[k+1]*u
+  })
+}
+function bandAt(env,f){
+  let i=0
+  while(hz[i+1]<f)i++
+  return env[i]+(env[i+1]-env[i])*(f-hz[i])/(hz[i+1]-hz[i])
+}
 function processClip(a){
+  const shifted=shift(a)
   const frames=[],out=new Float32Array(a.length)
   for(let t=-N+hop;t<a.length;t+=hop){
-    const f=frame(a,t)
-    f.gain=gains(f.env);frames.push(f)
+    const f=frame(shifted,t)
+    const original=frame(a,t).env
+    const colour=gains(original)
+    // Move the broad resonances independently of pitch. Avoid amplifying
+    // high-frequency breath noise and preserve the fundamental.
+    f.gain=hz.map((freq,k)=>{
+      const warp=limit((freq-300)/600,0,1)*limit((9600-freq)/3900,0,1)
+      const delta=bandAt(original,freq/formant)-f.env[k]
+      return limit(.92*warp*delta+colour[k],-12,12)
+    })
+    frames.push(f)
   }
   const max=Math.max(...frames.map(f=>f.level))
   for(const [i,{x,y,start,level}] of frames.entries()){
@@ -105,10 +150,13 @@ function processClip(a){
     fft(x,y,true)
     for(let j=Math.max(0,-start);j<Math.min(N,a.length-start);j++)out[j+start]+=x[j]*win[j]*norm
   }
-  const scale=Math.min(rms(a)/rms(out),.94/Math.max(...out.map(Math.abs)))
-  return out.map(v=>v*scale)
+  const scale=rms(a)/rms(out)
+  return out.map(v=>{
+    const x=v*scale
+    return Math.abs(x)<=.74?x:Math.sign(x)*(.74+.17*Math.tanh((Math.abs(x)-.74)/.17))
+  })
 }
-const preview=[]
+const preview=[],pairs=[]
 for(const [i,a] of originals.entries()){
   const dest=path.join(__dirname,'Hitori','Hurt'+(i+1)+'.ogg')
   const b=processClip(a)
@@ -117,6 +165,9 @@ for(const [i,a] of originals.entries()){
   if(a.length!==c.length||Math.abs(db(rms(c)/rms(a)))>1||Math.max(...c.map(Math.abs))>=1)
     throw Error('Length or level mismatch: '+dest)
   console.log(i+1,a.length,c.length,'dB change',db(rms(c)/rms(a)).toFixed(2),'peak',db(Math.max(...c.map(Math.abs))).toFixed(2))
+  pairs.push(Buffer.from(a.buffer,a.byteOffset,a.byteLength),Buffer.alloc(4*8820),
+    Buffer.from(c.buffer,c.byteOffset,c.byteLength),Buffer.alloc(4*22050))
   preview.push(Buffer.from(c.buffer,c.byteOffset,c.byteLength),Buffer.alloc(4*13230))
 }
-write(path.join(__dirname,'Hitori-Hurt-0.7.10.wav'),Buffer.concat(preview),['-c:a','pcm_s16le'])
+write(path.join(__dirname,'Hitori-Hurt-0.7.11.wav'),Buffer.concat(preview),['-c:a','pcm_s16le'])
+if(process.argv[5])write(process.argv[5],Buffer.concat(pairs),['-c:a','pcm_s16le'])
