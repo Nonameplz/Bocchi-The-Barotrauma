@@ -65,6 +65,8 @@ internal static class Eyelids
         if(mouth!=SpeechMouth.None||pose is EyePose.Gasp or EyePose.Pant)
             ProfileMouth.Render(profile,mouth==SpeechMouth.Wide||pose==EyePose.Gasp,pixels,
                 eyes[(int)profile].Skin,features[(int)profile].LipY);
+        else if(pose>=EyePose.Hurt)
+            ProfileMouth.Closed(profile,pose,pixels,features[(int)profile].LipY);
     }
 
     static void RenderEyes(HeadProfile profile,EyePose pose,Color[] pixels)
@@ -131,17 +133,17 @@ internal static class Eyelids
                 pixels[index]=result;
             }
         }
-        if(pose>=EyePose.Hurt)Details(profile,pose,pixels,eye.Skin);
+        if(pose>=EyePose.Hurt)Details(profile,pose,pixels);
     }
 
-    // Original brow endpoints, midpoint height and mouth centre in the unflipped atlas.
-    readonly record struct Landmarks(int Start,int End,int Outer,int Middle,int Inner,int LipX,int LipY);
+    // Original brow endpoints, midpoint height and lip height in the unflipped atlas.
+    readonly record struct Landmarks(int Start,int End,int Outer,int Middle,int Inner,int LipY);
     static readonly Landmarks[] features=[
-        new(79,94,44,41,40,97,81),new(94,102,42,39,39,108,96),
-        new(93,98,42,41,40,104,97),new(75,98,41,36,38,99,84),
-        new(85,101,57,54,53,100,95),new(78,96,63,64,67,96,102)
+        new(79,94,44,41,40,81),new(94,102,42,39,39,96),
+        new(93,98,42,41,40,97),new(75,98,41,36,38,84),
+        new(85,101,57,54,53,95),new(78,96,63,64,67,102)
     ];
-    static void Details(HeadProfile profile,EyePose pose,Color[] pixels,Color skin)
+    static void Details(HeadProfile profile,EyePose pose,Color[] pixels)
     {
         var f=features[(int)profile];
         bool gasping=pose is EyePose.Gasp or EyePose.Pant;
@@ -188,15 +190,6 @@ internal static class Eyelids
                 if(p.R<206||p.G<164||p.B<135||p.R<p.B)continue;
                 Mix(x,y,color,.48f*(1-dx*dx/64f-dy*dy/16f));
             }
-        }
-        if(profile is not (HeadProfile.Kita or HeadProfile.Nijika)&&pose<EyePose.Pain)return;
-        for(int dx=-5;dx<=4;dx++)
-        for(int dy=-3;dy<=3;dy++){
-            int x=f.LipX+dx,y=f.LipY+dy;
-            if(pixels[y*128+x].A<245||pixels[y*128+x+1].A<245)continue;
-            if(Math.Abs(dy)<=1&&dx<3)Mix(x,y,skin,.92f);
-            const float curve=.12f;
-            if(Math.Abs(dx)<=3)Mix(x,y,ink,1-MathF.Abs(dy-curve*dx*dx));
         }
     }
 }

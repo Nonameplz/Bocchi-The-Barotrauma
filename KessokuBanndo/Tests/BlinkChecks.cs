@@ -220,8 +220,19 @@ internal static class BlinkChecks
                     File.WriteAllBytes(Path.Combine(output,Path.GetFileNameWithoutExtension(file)+".rgba."+pose),
                         System.Runtime.InteropServices.MemoryMarshal.AsBytes(data.AsSpan()).ToArray());
             }
+            foreach(var pose in new[]{EyePose.Dazed,EyePose.Weak,EyePose.Hurt,EyePose.Pain,EyePose.Bleeding,EyePose.Drunk}){
+                var frame=frames[(int)pose];
+                int y=profile switch {
+                    HeadProfile.Hitori=>81,HeadProfile.Ryo=>96,HeadProfile.RyoLeft=>97,
+                    HeadProfile.Kita=>84,HeadProfile.Nijika=>95,HeadProfile.Seika=>102,
+                    _=>throw new ArgumentOutOfRangeException()
+                };
+                int edge=Array.FindLastIndex(source,y*128+127,128,p=>p.A>=128);
+                Check(edge>=y*128+4 && Enumerable.Range(0,4).All(d=>
+                    Math.Min(frame[edge-d].R,frame[edge-d+128].R)<210),"closed lip seam "+file+pose);
+            }
             CheckMouth(profile,source,frames[(int)EyePose.Gasp],frames[(int)EyePose.Pant]);
-            foreach(var pose in new[]{EyePose.Open,EyePose.Closed,EyePose.Pain,EyePose.Drunk}){
+            foreach(var pose in new[]{EyePose.Open,EyePose.Closed,EyePose.Dazed,EyePose.Pain,EyePose.Drunk}){
                 Color[] Speak(SpeechMouth mouth){
                     var data=(Color[])source.Clone();
                     Eyelids.Render(profile,pose,data,mouth);
