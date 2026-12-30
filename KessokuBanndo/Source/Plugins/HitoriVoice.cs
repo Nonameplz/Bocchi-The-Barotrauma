@@ -25,11 +25,11 @@ internal static class HitoriVoice
     // RoundSound owns the audio buffers. Refresh after the game's content reload.
     internal static List<CharacterSound> Hurt(Character c)
     {
-        if(hurt.Count==3&&hurt.TrueForAll(s=>s.Sound is {Disposed:false}))return hurt;
+        if(hurt.Count==10&&hurt.TrueForAll(s=>s.Sound is {Disposed:false}))return hurt;
         hurt=[];
         try{
-            foreach(var name in new[]{"Hurt1","Hurt2","Hurt3"}){
-                var sound=new CharacterSound(new CharacterParams.SoundParams(Clip(name,500),c.Params));
+            for(int i=1;i<=10;i++){
+                var sound=new CharacterSound(new CharacterParams.SoundParams(Clip($"Hurt{i}",500),c.Params));
                 if(sound.Sound!=null)hurt.Add(sound);
             }
         }catch(Exception ex){Warn(ex);}

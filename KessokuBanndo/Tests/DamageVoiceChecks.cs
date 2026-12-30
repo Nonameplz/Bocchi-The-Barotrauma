@@ -74,14 +74,14 @@ static class DamageVoiceChecks
             prefix:new HarmonyMethod(typeof(DamageVoiceChecks),nameof(Load)));
         var hitori=ClothingChecks.MockHuman(prefab.Heads[34]);
         var clips=KessokuBanndoMotion.HitoriVoice.Hurt(hitori);
-        if(clips.Count!=3||clips.Any(s=>s.Type!=Kind.Damage||s.TagSet.Count!=0||s.Params.Range!=500)||
-            !clips.Select(s=>Path.GetFileName(s.Params.File)).SequenceEqual(new[]{"Hurt1.ogg","Hurt2.ogg","Hurt3.ogg"}))
+        if(clips.Count!=10||clips.Any(s=>s.Type!=Kind.Damage||s.TagSet.Count!=0||s.Params.Range!=500)||
+            !clips.Select(s=>Path.GetFileName(s.Params.File)).SequenceEqual(Enumerable.Range(1,10).Select(i=>$"Hurt{i}.ogg")))
             throw new Exception("Hitori damage clips missing");
         Play(34,Kind.Damage,bank,keep.Concat(clips));
         Play(34,Kind.Damage,vanilla,clips);
         Play(34,Kind.Die,bank,bank);
         for(int i=35;i<39;i++)Play(i,Kind.Damage,bank,keep);
-        Console.WriteLine("PASS Hitori three damage clips, tag isolation, custom voices and restore");
+        Console.WriteLine("PASS Hitori ten damage clips, tag isolation, custom voices and restore");
         Console.WriteLine("PASS 5 band heads x 21 vanilla damage voices, 32 vanilla + 2 guest heads, custom sounds, other states and exception restoration");
     }
 }
