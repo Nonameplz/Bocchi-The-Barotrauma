@@ -51,10 +51,10 @@ Add-Part Back 10 39 60 89
 Add-Part Head 15 1 94 115
 Save-Atlas 'femaleseika_heads'
 New-Atlas 512 256
+& "$PSScriptRoot/PackHands.ps1" $canvas $source $regions.Hand 290 166 19 34
 foreach ($offset in 0,64) {
  Add-Part Arm (286+$offset) 5 31 85
  Add-Part Cuff (288+$offset) 97 30 63
- Add-Part Hand (290+$offset) 166 19 34
  Add-Part Shoe (281+$offset) 222 46 29
 }
 foreach ($offset in 0,80) {
