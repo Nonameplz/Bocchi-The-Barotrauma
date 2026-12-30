@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 namespace KessokuBanndoMotion;
 
 internal enum EyePose { Open, Half, Narrow, Closed, Hurt, Weak, Gasp, Pant, Dazed,
-    Pain, Bleeding, Burn, Poison, Fear, Drunk, Infection, Focus }
+    Pain, Bleeding, Drunk }
 
 // One clock per crew member. Repeated draws at the same unpaused time are idempotent.
 internal sealed class Blink
@@ -75,8 +75,7 @@ internal static class Eyelids
             EyePose.Half=>.50f, EyePose.Narrow=>.82f, EyePose.Weak=>.57f,
             EyePose.Gasp or EyePose.Pant=>.72f, EyePose.Dazed=>.38f,
             EyePose.Pain=>.52f, EyePose.Bleeding=>.62f,
-            EyePose.Poison=>.71f, EyePose.Fear=>.04f, EyePose.Drunk=>.66f,
-            EyePose.Infection=>.43f, EyePose.Focus=>.28f, _=>1
+            EyePose.Drunk=>.66f, _=>1
         };
         for(int i=0;i<eye.Top.Length;i++){
             int x=eye.X+i,top=eye.Top[i],bottom=eye.Bottom;
@@ -92,8 +91,7 @@ internal static class Eyelids
             float lid=MathHelper.Lerp(open,closed,amount);
             if(pose==EyePose.Hurt)lid=eye.Outer-2.6f+4.4f*t+1.1f*arc;
             if(pose==EyePose.Weak)lid+=1.6f-3*t;
-            if(pose is EyePose.Focus or EyePose.Pain)lid+=3*t-1;
-            if(pose==EyePose.Burn)lid=eye.Outer-2+5*t;
+            if(pose==EyePose.Pain)lid+=3*t-1;
             if(pose==EyePose.Drunk)lid+=2-3*t;
             float weight=.32f+.70f*arc+.62f*(1-t);
             if(profile==HeadProfile.Kita)bottom=Math.Min(bottom,62+i*2);
@@ -147,7 +145,7 @@ internal static class Eyelids
     {
         var f=features[(int)profile];
         bool gasping=pose is EyePose.Gasp or EyePose.Pant;
-        bool tense=pose is EyePose.Hurt or EyePose.Pain or EyePose.Burn or EyePose.Focus||gasping;
+        bool tense=pose is EyePose.Hurt or EyePose.Pain||gasping;
         void Mix(int x,int y,Color color,float weight){
             ref Color p=ref pixels[y*128+x];
             if(p.A<245||weight<=0)return;
@@ -161,8 +159,6 @@ internal static class Eyelids
             float old=MathHelper.Lerp(f.Outer,f.Inner,t)+4*t*(1-t)*(f.Middle-(f.Outer+f.Inner)*.5f);
             float yNew=tense?f.Middle-1+6*t:f.Middle+3-5*t;
             if(pose==EyePose.Dazed)yNew=old-2;
-            if(pose==EyePose.Fear)yNew=Math.Max(33.25f,old-3);
-            if(pose==EyePose.Focus)yNew=f.Middle+1+5*t;
             // Soften the original brow, sampling along the vertical hair strands.
             int mid=(int)MathF.Round(old);
             var above=pixels[(mid-3)*128+x];
@@ -176,11 +172,10 @@ internal static class Eyelids
             for(int y=line-1;y<=line+2;y++)
                 Mix(x,y,ink,(1.14f-MathF.Abs(y-yNew))*(tense?.97f:.78f));
         }
-        if(gasping||pose==EyePose.Focus)return;
+        if(gasping)return;
         Color? tint=pose switch {
-            EyePose.Bleeding=>new Color(255,251,242), EyePose.Burn=>new Color(239,96,70),
-            EyePose.Poison=>new Color(105,164,136), EyePose.Fear=>new Color(99,121,181),
-            EyePose.Drunk=>new Color(251,72,86), EyePose.Infection=>new Color(198,81,100),
+            EyePose.Bleeding=>new Color(255,251,242),
+            EyePose.Drunk=>new Color(251,72,86),
             _=>null
         };
         if(tint is {} color){

@@ -4,7 +4,7 @@ using Barotrauma.Plugins;
 namespace KessokuBanndoMotion;
 
 internal enum Effect { Blink, Hurt, Weak, Oxygen, Stun, Rest, Text, Voice, Npc,
-    Pain, Bleed, Burn, Poison, Fear, Drunk, Infection, Aim }
+    Pain, Bleed, Drunk }
 
 internal static class FaceSettings
 {
@@ -33,12 +33,7 @@ internal static class FaceSettings
             new("npc","NPC 对话","机器人角色发言时做说话口型。"),
             new("pain","疼痛","普通损伤累计达到 10 时显示疼痛。"),
             new("bleed","流血","出血时眼下泛白。"),
-            new("burn","烧伤","烧伤时皱眉紧闭眼。"),
-            new("poison","中毒","中毒时脸色发青。"),
-            new("fear","精神病与幻觉","出现精神病或幻觉症状时抬眉警觉。"),
             new("drunk","醉酒","醉酒时脸红、眼皮下垂。"),
-            new("infection","感染","感染症状显现时眼下泛红。"),
-            new("aim","瞄准","瞄准时压眉凝视。"),
         ];
         foreach(var item in All)add(item);
     }
@@ -78,7 +73,7 @@ internal sealed class Expression
         }
         return Sample(now,c.IsDead,c.IsUnconscious,c.MaxVitality>0?c.Vitality/c.MaxVitality:1,
             c.Oxygen,c.CharacterHealth.Stun>0,c.InWater,Clothing.WearingDivingSuit(c),
-            new Situation(symptoms,c.AnimController?.IsAiming==true,c.CanSpeak&&c.SpeechImpediment<100));
+            new Situation(symptoms,c.CanSpeak&&c.SpeechImpediment<100));
     }
 
     internal EyePose Sample(double now,bool dead,bool unconscious,float health,float oxygen,bool stunned,
@@ -122,7 +117,6 @@ internal sealed class Expression
         if(illness!=EyePose.Open)return illness;
         // Don't reopen tightly closed eyes or flash the cheek tint off during a blink.
         if(!blink.Waking&&FaceSettings.On(Effect.Blink)&&normal!=EyePose.Open)return normal;
-        if(situation.Aiming&&FaceSettings.On(Effect.Aim))return EyePose.Focus;
         return EyePose.Open;
     }
 }

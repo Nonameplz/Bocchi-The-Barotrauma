@@ -64,7 +64,7 @@ internal static class BlinkChecks
     {
         var settings=new List<ISetting>();
         FaceSettings.Register(settings.Add);
-        Check(settings.Count==17&&settings.Count==Enum.GetValues<Effect>().Length&&settings.All(s=>s.SyncMode==SettingSyncMode.NoSync),"local settings");
+        Check(settings.Count==12&&settings.Count==Enum.GetValues<Effect>().Length&&settings.All(s=>s.SyncMode==SettingSyncMode.NoSync),"local settings");
         var actor=new Expression();
         var character=(Barotrauma.Character)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Barotrauma.Character));
         GC.SuppressFinalize(character);
@@ -113,14 +113,8 @@ internal static class BlinkChecks
         }
         foreach(var (type,id,effect,pose) in new[]{
             ("damage","bitewounds",Effect.Pain,EyePose.Pain),
-            ("burn","acidburn",Effect.Burn,EyePose.Burn),
             ("bleeding","bleedingnonstop",Effect.Bleed,EyePose.Bleeding),
-            ("poison","morbusinepoisoning",Effect.Poison,EyePose.Poison),
-            ("psychosis","psychosis",Effect.Fear,EyePose.Fear),
-            ("debuff","hallucinating",Effect.Fear,EyePose.Fear),
             ("debuff","drunk",Effect.Drunk,EyePose.Drunk),
-            ("infection","infection",Effect.Infection,EyePose.Infection),
-            ("alieninfection","huskinfection",Effect.Infection,EyePose.Infection)
         }){
             Symptoms s=default;
             s.Add(type,id,30);
@@ -129,6 +123,14 @@ internal static class BlinkChecks
             Check(s.Pose()==EyePose.Open,"disabled "+id);
             FaceSettings.All[(int)effect].ResetToDefault();
         }
+        Symptoms removed=default;
+        removed.Add("burn","burn",60);
+        removed.Add("poison","morbusinepoisoning",60);
+        removed.Add("psychosis","psychosis",60);
+        removed.Add("debuff","hallucinating",60);
+        removed.Add("infection","infection",60);
+        removed.Add("alieninfection","huskinfection",60);
+        Check(removed.Pose()==EyePose.Open,"removed conditions have no dedicated pose");
         Symptoms injuries=default;
         injuries.Add("alieninfection","husksymbiosis",100);
         injuries.Add("damage","blunttrauma",9);
@@ -137,8 +139,8 @@ internal static class BlinkChecks
         Check(injuries.Pose()==EyePose.Pain,"pain at 10");
         injuries.Add("damage","bitewounds",25);
         Check(injuries.Pose()==EyePose.Pain,"same pain at 35");
-        injuries.Add("poison","cyanidepoisoning",90);
-        Check(injuries.Pose()==EyePose.Poison,"poison priority");
+        injuries.Add("bleeding","bleeding",90);
+        Check(injuries.Pose()==EyePose.Bleeding,"bleeding priority");
         foreach(var signal in new[]{Effect.Text,Effect.Npc,Effect.Voice}){
             var speech=new Speech();
             speech.Signal(signal,2,10);
@@ -151,12 +153,12 @@ internal static class BlinkChecks
             FaceSettings.All[(int)signal].ResetToDefault();
         }
         var face=new Expression();
-        EyePose At(double t,bool aim=false,bool rest=false,Symptoms s=default,
-            float oxygen=100,bool speak=true)=>face.Sample(t,false,rest,1,oxygen,false,false,true,new(s,aim,speak));
+        EyePose At(double t,bool rest=false,Symptoms s=default,
+            float oxygen=100,bool speak=true)=>face.Sample(t,false,rest,1,oxygen,false,false,true,new(s,speak));
         face.Talk.Signal(Effect.Npc,0,50);
-        Check(At(0,aim:true)==EyePose.Focus&&face.Mouth==SpeechMouth.Small,"speaking focus");
-        Check(At(.1,s:injuries)==EyePose.Poison&&face.Mouth==SpeechMouth.Wide,"speech over illness");
-        Check(At(.21,aim:true)==EyePose.Focus,"aim resumes when symptoms clear");
+        Check(At(0)==EyePose.Open&&face.Mouth==SpeechMouth.Small,"speaking at rest");
+        Check(At(.1,s:injuries)==EyePose.Bleeding&&face.Mouth==SpeechMouth.Wide,"speech over illness");
+        Check(At(.21)==EyePose.Open,"neutral pose returns when symptoms clear");
         face.Hit(1.22,5);
         Check(At(1.23)==EyePose.Hurt&&face.Mouth==SpeechMouth.None,"hit suppresses speech");
         At(1.6,oxygen:25);
@@ -166,7 +168,7 @@ internal static class BlinkChecks
         face.Talk.Signal(Effect.Text,2.30,10);
         At(2.31,speak:false);
         Check(face.Mouth==SpeechMouth.None,"unable to speak");
-        Console.WriteLine("PASS symptoms, single pain tier, text, NPC, voice, aim and speech priority");
+        Console.WriteLine("PASS symptoms, single pain tier, text, NPC, voice and speech priority");
     }
 
     static void Breathing()
@@ -219,7 +221,7 @@ internal static class BlinkChecks
                         System.Runtime.InteropServices.MemoryMarshal.AsBytes(data.AsSpan()).ToArray());
             }
             CheckMouth(profile,source,frames[(int)EyePose.Gasp],frames[(int)EyePose.Pant]);
-            foreach(var pose in new[]{EyePose.Open,EyePose.Closed,EyePose.Focus,EyePose.Drunk}){
+            foreach(var pose in new[]{EyePose.Open,EyePose.Closed,EyePose.Pain,EyePose.Drunk}){
                 Color[] Speak(SpeechMouth mouth){
                     var data=(Color[])source.Clone();
                     Eyelids.Render(profile,pose,data,mouth);

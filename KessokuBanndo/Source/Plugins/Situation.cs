@@ -58,7 +58,7 @@ internal static class VoiceFace
 
 internal struct Symptoms
 {
-    internal bool Bleeding,Burn,Poison,Fear,Drunk,Infection;
+    internal bool Bleeding,Drunk;
     internal float Damage;
 
     internal void Add(string type,string id,float strength)
@@ -66,14 +66,8 @@ internal struct Symptoms
         switch(type){
             case "damage":Damage+=strength;break;
             case "bleeding":Bleeding=true;break;
-            case "burn":Burn=true;break;
-            case "poison":Poison=true;break;
-            case "psychosis":Fear=true;break;
-            case "infection":Infection=true;break;
         }
-        if(id is "hallucinating" or "hallucinatingshortduration" or "hallucinating_mindsunraveled")Fear=true;
         if(id is "drunk" or "drunknodebuffs")Drunk=true;
-        if(id=="huskinfection")Infection=true;
     }
 
     internal static Symptoms Read(Character c)
@@ -91,15 +85,11 @@ internal struct Symptoms
 
     internal EyePose Pose()
     {
-        if(Poison&&FaceSettings.On(Effect.Poison))return EyePose.Poison;
-        if(Burn&&FaceSettings.On(Effect.Burn))return EyePose.Burn;
         if(Bleeding&&FaceSettings.On(Effect.Bleed))return EyePose.Bleeding;
-        if(Infection&&FaceSettings.On(Effect.Infection))return EyePose.Infection;
-        if(Fear&&FaceSettings.On(Effect.Fear))return EyePose.Fear;
         if(Drunk&&FaceSettings.On(Effect.Drunk))return EyePose.Drunk;
         if(Damage>=10&&FaceSettings.On(Effect.Pain))return EyePose.Pain;
         return EyePose.Open;
     }
 }
 
-internal readonly record struct Situation(Symptoms Symptoms,bool Aiming=false,bool CanSpeak=true);
+internal readonly record struct Situation(Symptoms Symptoms,bool CanSpeak=true);
