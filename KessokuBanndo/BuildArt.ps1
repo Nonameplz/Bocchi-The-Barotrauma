@@ -3,6 +3,10 @@ $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try{
  [void][IO.Directory]::CreateDirectory("$Package/Textures")
+ $voice=[IO.Directory]::CreateDirectory("$Package/Audio/Hitori").FullName
+ foreach($clip in "Hurt1","Hurt2","Hurt3","Retch1","Retch2"){
+  Copy-Item -LiteralPath "Audio/Hitori/$clip.ogg" -Destination $voice
+ }
  foreach($name in 'Hitori','RyoYamada','Kita','Nijika','Seika'){
   if($RepackArt){ & "./Pack$name.ps1" }
   $art="Art/$name/Atlases"

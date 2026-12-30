@@ -21,10 +21,13 @@ internal static class DamageVoice
     {
         __state=null;
         if(__0!=CharacterSound.SoundType.Damage||___sounds==null||!__instance.IsHuman||
-            !Clothing.Owns(__instance.Info?.Head?.Preset?.TagSet)||!___sounds.Exists(IsVanilla))return;
+            !Clothing.Owns(__instance.Info?.Head?.Preset?.TagSet))return;
+        bool hitori=HitoriVoice.Selected(__instance);
+        if(!hitori&&!___sounds.Exists(IsVanilla))return;
         // Never edit a shared list. The original is restored even if playback throws.
         __state=___sounds;
         ___sounds=___sounds.FindAll(s=>!IsVanilla(s));
+        if(hitori)___sounds.AddRange(HitoriVoice.Hurt(__instance));
     }
 
     static void Finalizer(ref List<CharacterSound> ___sounds,List<CharacterSound>? __state)

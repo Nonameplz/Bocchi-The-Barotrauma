@@ -20,13 +20,26 @@ internal static class NauseaVoice
 
     // Concussion uses the same clips. Check the active nausea prefab by
     // reference each time so content reloads cannot leave stale effects.
-    static bool Prefix(StatusEffect __instance,Entity __0,List<RoundSound> ___sounds)
+    static bool Prefix(StatusEffect __instance,Entity __0,ref List<RoundSound> ___sounds,
+        out List<RoundSound>? __state)
     {
+        __state=null;
         if(___sounds.Count==0||__0 is not Character {IsHuman:true} c||
             !Clothing.Owns(c.Info?.Head?.Preset?.TagSet)||!___sounds.TrueForAll(Vanilla)||
             !AfflictionPrefab.Prefabs.TryGet("nausea",out var nausea)||nausea==null)return true;
         foreach(var period in nausea.PeriodicEffects)
-            if(period.StatusEffects.Contains(__instance))return false;
+            if(period.StatusEffects.Contains(__instance)){
+                if(!HitoriVoice.Selected(c))return false;
+                var clips=HitoriVoice.Retch();
+                if(clips.Count==0)return false;
+                __state=___sounds;
+                ___sounds=clips;
+                return true;
+            }
         return true;
+    }
+    static void Finalizer(ref List<RoundSound> ___sounds,List<RoundSound>? __state)
+    {
+        if(__state!=null)___sounds=__state;
     }
 }
