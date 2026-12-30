@@ -182,11 +182,13 @@ internal static class Eyelids
         };
         if(tint is {} color){
             var eye=eyes[(int)profile];
-            int radiusX=pose==EyePose.Drunk?10:8;
+            int radiusX=pose==EyePose.Drunk?12:8;
+            // Shift Kita's wider blush away from her side lock.
+            int centerX=eye.X+(pose==EyePose.Drunk&&profile==HeadProfile.Kita?10:8);
             for(int dx=1-radiusX;dx<radiusX;dx++)
             for(int dy=-3;dy<=3;dy++){
                 // Keep the whole gradient below the mole on the left atlas.
-                int x=eye.X+8+dx,y=eye.Bottom+(profile==HeadProfile.RyoLeft?8:4)+dy;
+                int x=centerX+dx,y=eye.Bottom+(profile==HeadProfile.RyoLeft?8:4)+dy;
                 var p=pixels[y*128+x];
                 if(p.R<206||p.G<164||p.B<135||p.R<p.B)continue;
                 Mix(x,y,color,.48f*(1-dx*dx/(float)(radiusX*radiusX)-dy*dy/16f));
