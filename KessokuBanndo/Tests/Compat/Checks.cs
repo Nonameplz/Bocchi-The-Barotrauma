@@ -60,6 +60,7 @@ static class TestCompat
             Check(other.Heads.Length==39 && other.Heads.Take(34).SequenceEqual(original),"order + idempotence");
 #if !KB_SERVER
             DamageVoiceChecks.Run(harmony,human,other);
+            NauseaVoiceChecks.Run(harmony,game,other);
 #endif
             string[] ids={"hitori","ryoyamada","kita","nijika","seika"};
             var info=(CharacterInfo)RuntimeHelpers.GetUninitializedObject(typeof(CharacterInfo));

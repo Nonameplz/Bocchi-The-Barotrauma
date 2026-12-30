@@ -2,9 +2,13 @@
 
 更新于 2026-12-30 · Windows · Barotrauma 1.15.41.0
 
-**默认开发、构建、安装与验收使用多人物兼容版。** 下载 [v0.7.7 兼容测试版](ModPackages/Compat/KessokuBanndo-Compat-0.7.7-Windows.zip)，标准版仅按需构建。请勿同时启用。后藤一里单人版 v0.5.5 的编号独立于合集。
+**默认开发、构建、安装与验收使用多人物兼容版。** 下载 [v0.7.8 兼容测试版](ModPackages/Compat/KessokuBanndo-Compat-0.7.8-Windows.zip)，标准版仅按需构建。请勿同时启用。后藤一里单人版 v0.5.5 的编号独立于合集。
 
 [标准版安装包](ModPackages/KessokuBanndo-0.4.10-Windows.zip) · [安装与回退](KessokuBanndo/使用说明.txt) · [五人进度与静态参考图](当前进度.md) · [原工程](历史工程/) · [前期对话](对话记录.md)
+
+## v0.7.8 恶心音效
+
+- [ ] 实机对比五人和普通船员的恶心呕吐声，检查呕吐动作和脑震荡音效。
 
 ## v0.7.5 侧脸嘴线
 
