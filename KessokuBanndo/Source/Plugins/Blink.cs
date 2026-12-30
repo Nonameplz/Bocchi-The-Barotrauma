@@ -159,19 +159,17 @@ internal static class Eyelids
             for(int y=line-1;y<=line+2;y++)
                 Mix(x,y,ink,(1.14f-MathF.Abs(y-yNew))*(tense?.97f:.78f));
         }
-        if(!gasping&&profile is not (HeadProfile.Kita or HeadProfile.Nijika))return;
-        float radius=pose==EyePose.Gasp?2.25f:1.35f;
+        if(gasping){
+            ProfileMouth.Render(profile,pose,pixels,skin,f.LipY);
+            return;
+        }
+        if(profile is not (HeadProfile.Kita or HeadProfile.Nijika))return;
         for(int dx=-5;dx<=4;dx++)
         for(int dy=-3;dy<=3;dy++){
             int x=f.LipX+dx,y=f.LipY+dy;
             if(pixels[y*128+x].A<245||pixels[y*128+x+1].A<245)continue;
             if(Math.Abs(dy)<=1&&dx<3)Mix(x,y,skin,.92f);
-            if(gasping){
-                float d=MathF.Sqrt((dx+.5f)*(dx+.5f)*.65f+dy*dy);
-                Mix(x,y,new Color(92,43,44),radius+.65f-d);
-                Mix(x,y,new Color(210,111,106),radius-.3f-d+dy*.22f);
-            }
-            else if(Math.Abs(dx)<=3)Mix(x,y,ink,1-MathF.Abs(dy-.12f*dx*dx));
+            if(Math.Abs(dx)<=3)Mix(x,y,ink,1-MathF.Abs(dy-.12f*dx*dx));
         }
     }
 }

@@ -36,7 +36,9 @@ internal static class BlinkChecks
                 var frame=(Color[])source.Clone();
                 Eyelids.Render(profile,pose,frame);
                 Check((pose==EyePose.Open)==frame.SequenceEqual(source),"open identity");
-                Check(!frame.SequenceEqual(previous),"distinct eye stages");
+                // The solid test texture has no face boundary. Gasp and Pant
+                // must share the eye pose without carving a hole in this case.
+                Check(frame.SequenceEqual(previous)==(pose==EyePose.Pant),"solid atlas fallback");
                 for(int i=0;i<frame.Length;i++){
                     if(source[i]==frame[i])continue;
                     int x=i%128,y=i/128;
@@ -118,13 +120,48 @@ internal static class BlinkChecks
                 var data=(Color[])source.Clone();
                 Eyelids.Render(profile,pose,data);
                 Check(!frames.Any(f=>f.SequenceEqual(data)),"duplicate "+file+pose);
-                Check(data.Select((c,i)=>c.A==source[i].A).All(x=>x),"alpha mask");
+                if(pose is not (EyePose.Gasp or EyePose.Pant))
+                    Check(data.Select((c,i)=>c.A==source[i].A).All(x=>x),"alpha mask");
                 frames.Add(data);
                 if(Environment.GetEnvironmentVariable("KB_FACE_TEST") is string output)
                     File.WriteAllBytes(Path.Combine(output,Path.GetFileNameWithoutExtension(file)+".rgba."+pose),
                         System.Runtime.InteropServices.MemoryMarshal.AsBytes(data.AsSpan()).ToArray());
             }
+            CheckMouth(profile,source,frames[(int)EyePose.Gasp],frames[(int)EyePose.Pant]);
         }
-        Console.WriteLine("PASS real face frames "+files.Length+" x 9");
+        Console.WriteLine("PASS real face frames "+files.Length+" x 9, open lips on both breathing stages");
+    }
+
+    static void CheckMouth(HeadProfile profile,Color[] source,Color[] gasp,Color[] pant)
+    {
+        (int corner,int y)=profile switch {
+            HeadProfile.Hitori=>(95,81),HeadProfile.Ryo=>(106,96),HeadProfile.RyoLeft=>(102,97),
+            HeadProfile.Kita=>(97,84),HeadProfile.Nijika=>(98,95),HeadProfile.Seika=>(94,102),
+            _=>throw new ArgumentOutOfRangeException()
+        };
+        int Opening(Color[] frame){
+            int removed=0;
+            for(int i=0;i<frame.Length;i++){
+                var pixel=frame[i];
+                if(pixel.A==source[i].A)continue;
+                int x=i%128,dy=i/128-y;
+                Check(pixel.A<source[i].A&&x>=corner&&x<=corner+11&&dy is >=-2 and <=3,"lip mask "+profile);
+                removed+=source[i].A-pixel.A;
+            }
+            for(int row=y-2;row<=y+3;row++){
+                bool outside=false;
+                for(int x=corner;x<corner+13;x++){
+                    if(frame[row*128+x].A<128)outside=true;
+                    else Check(!outside,"no enclosed transparent hole "+profile);
+                }
+            }
+            int lip=corner+12;
+            while(lip>corner&&frame[y*128+lip].A<128)lip--;
+            Check(lip>corner&&frame[y*128+lip].R<180&&frame[y*128+lip-1].R<205,
+                "mouth reaches the face contour "+profile);
+            return removed;
+        }
+        int wide=Opening(gasp),small=Opening(pant);
+        Check(wide>small&&small>0,"different lip silhouettes "+profile+" "+wide+"/"+small);
     }
 }
