@@ -3,7 +3,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.7.5</Version>
+    <Version>0.7.6</Version>
     <RuntimeCopy>false</RuntimeCopy>
     <RuntimeCopy Condition="'$(MSBuildProjectName)' == 'Tests'">true</RuntimeCopy>
     <UseSharedCompilation>false</UseSharedCompilation>

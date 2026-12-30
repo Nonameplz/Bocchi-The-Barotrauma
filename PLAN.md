@@ -2,7 +2,7 @@
 
 更新于 2026-12-30 · Windows · Barotrauma 1.15.41.0
 
-**默认开发、构建、安装与验收使用多人物兼容版。** 下载 [v0.7.5 兼容测试版](ModPackages/Compat/KessokuBanndo-Compat-0.7.5-Windows.zip)，标准版仅按需构建。请勿同时启用。后藤一里单人版 v0.5.5 的编号独立于合集。
+**默认开发、构建、安装与验收使用多人物兼容版。** 下载 [v0.7.6 兼容测试版](ModPackages/Compat/KessokuBanndo-Compat-0.7.6-Windows.zip)，标准版仅按需构建。请勿同时启用。后藤一里单人版 v0.5.5 的编号独立于合集。
 
 [标准版安装包](ModPackages/KessokuBanndo-0.4.10-Windows.zip) · [安装与回退](KessokuBanndo/使用说明.txt) · [五人进度与静态参考图](当前进度.md) · [原工程](历史工程/) · [前期对话](对话记录.md)
 
