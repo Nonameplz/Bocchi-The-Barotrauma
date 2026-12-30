@@ -3,8 +3,8 @@ using Barotrauma.Plugins;
 
 namespace KessokuBanndoMotion;
 
-internal enum Effect { Blink, Hurt, Weak, Oxygen, Stun, Rest, Text, Voice, Npc, Winded,
-    Pain, Bleed, Burn, Poison, Fear, Drunk, Infection, Aim, Treatment }
+internal enum Effect { Blink, Hurt, Weak, Oxygen, Stun, Rest, Text, Voice, Npc,
+    Pain, Bleed, Burn, Poison, Fear, Drunk, Infection, Aim }
 
 internal static class FaceSettings
 {
@@ -31,8 +31,7 @@ internal static class FaceSettings
             new("text","文字聊天","玩家发言时按气泡时长做说话口型。"),
             new("voice","语音聊天","收到语音活动信号时做说话口型。"),
             new("npc","NPC 对话","机器人角色发言时做说话口型。"),
-            new("winded","跑后疲劳","连续在地面快跑 3 秒后，停跑时短暂眯眼，保持闭嘴。"),
-            new("pain","疼痛","普通损伤累计达到 10 和 35 时分别显示两档疼痛。"),
+            new("pain","疼痛","普通损伤累计达到 10 时显示疼痛。"),
             new("bleed","流血","出血时眼下泛白。"),
             new("burn","烧伤","烧伤时皱眉紧闭眼。"),
             new("poison","中毒","中毒时脸色发青。"),
@@ -40,7 +39,6 @@ internal static class FaceSettings
             new("drunk","醉酒","醉酒时脸红、眼皮下垂。"),
             new("infection","感染","感染症状显现时眼下泛红。"),
             new("aim","瞄准","瞄准时压眉凝视。"),
-            new("treatment","治疗","游戏记录治疗成功后短暂放松。")
         ];
         foreach(var item in All)add(item);
     }
@@ -53,9 +51,7 @@ internal sealed class Expression
     internal readonly Speech Talk=new();
     internal SpeechMouth Mouth {get;private set;}
     Symptoms symptoms;
-    double treated=double.NegativeInfinity;
-    internal void Treated(double now)=>treated=now;
-    double nextCheck=double.NegativeInfinity,runSince=double.NaN,tiredUntil=double.NegativeInfinity;
+    double nextCheck=double.NegativeInfinity;
     bool weak,breathless,attached;
     double last=double.NaN,lowSince=double.NaN,stunSince=double.NaN,hit=double.NegativeInfinity;
     internal void Attach(Character c)
@@ -80,11 +76,9 @@ internal sealed class Expression
             symptoms=Symptoms.Read(c);
             nextCheck=now+.1;
         }
-        bool running=c.AnimController is {OnGround:true}&&!c.InWater&&!c.IsClimbing&&
-            c.IsMovingFast&&c.CurrentMovementSpeed>.1f;
         return Sample(now,c.IsDead,c.IsUnconscious,c.MaxVitality>0?c.Vitality/c.MaxVitality:1,
             c.Oxygen,c.CharacterHealth.Stun>0,c.InWater,Clothing.WearingDivingSuit(c),
-            new Situation(symptoms,running,c.AnimController?.IsAiming==true,c.CanSpeak&&c.SpeechImpediment<100));
+            new Situation(symptoms,c.AnimController?.IsAiming==true,c.CanSpeak&&c.SpeechImpediment<100));
     }
 
     internal EyePose Sample(double now,bool dead,bool unconscious,float health,float oxygen,bool stunned,
@@ -92,19 +86,6 @@ internal sealed class Expression
     {
         Mouth=SpeechMouth.None;
         if(now<last||dead||unconscious||stunned||!situation.CanSpeak)Talk.Clear();
-        if(now<last||dead||unconscious)treated=double.NegativeInfinity;
-        bool canRun=!dead&&!unconscious&&!stunned&&!inWater;
-        if(now<last||!canRun||now-last>.5){
-            runSince=double.NaN;
-            tiredUntil=double.NegativeInfinity;
-        }
-        if(canRun&&situation.Running){
-            if(double.IsNaN(runSince))runSince=now;
-            tiredUntil=double.NegativeInfinity;
-        }else if(!double.IsNaN(runSince)){
-            if(now-runSince>=3)tiredUntil=now+2;
-            runSince=double.NaN;
-        }
         if(now<last){
             hit=double.NegativeInfinity;
             lowSince=stunSince=double.NaN;
@@ -137,13 +118,11 @@ internal sealed class Expression
         if(!blink.Waking)Mouth=Talk.Sample(now);
         if(FaceSettings.On(Effect.Weak)&&weak)return EyePose.Weak;
         if(blink.Waking&&FaceSettings.On(Effect.Rest))return normal;
-        if(now-treated is >=0 and <1&&FaceSettings.On(Effect.Treatment))return EyePose.Relief;
         var illness=situation.Symptoms.Pose();
         if(illness!=EyePose.Open)return illness;
         // Don't reopen tightly closed eyes or flash the cheek tint off during a blink.
         if(!blink.Waking&&FaceSettings.On(Effect.Blink)&&normal!=EyePose.Open)return normal;
         if(situation.Aiming&&FaceSettings.On(Effect.Aim))return EyePose.Focus;
-        if(now<tiredUntil&&FaceSettings.On(Effect.Winded))return EyePose.Winded;
         return EyePose.Open;
     }
 }

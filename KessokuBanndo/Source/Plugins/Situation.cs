@@ -56,33 +56,6 @@ internal static class VoiceFace
     }
 }
 
-// The game skips its successful-treatment timestamp when a dose removes
-// an affliction completely. Observe the actual reduction in the matched set.
-[HarmonyPatch(typeof(CharacterHealth),"ReduceMatchingAfflictions")]
-internal static class TreatmentFace
-{
-    static float Total(List<Affliction> matches)
-    {
-        float total=0;
-        foreach(var a in matches)if(!a.Prefab.IsBuff&&a.Strength>0)total+=a.Strength;
-        return total;
-    }
-
-    static void Prefix(CharacterHealth __instance,float __0,ActionType? __1,
-        List<Affliction> ___matchingAfflictions,out (Expression? face,float before) __state)
-    {
-        __state=default;
-        if(__0>0&&(__1 is ActionType.OnUse or ActionType.OnSuccess)&&FaceSettings.On(Effect.Treatment)
-            &&Paint.FaceFor(__instance.Character) is {} face)
-            __state=(face,Total(___matchingAfflictions));
-    }
-    static void Postfix(List<Affliction> ___matchingAfflictions,(Expression? face,float before) __state)
-    {
-        if(__state.face!=null&&Total(___matchingAfflictions)<__state.before)
-            __state.face.Treated(Timing.TotalTimeUnpaused);
-    }
-}
-
 internal struct Symptoms
 {
     internal bool Bleeding,Burn,Poison,Fear,Drunk,Infection;
@@ -124,9 +97,9 @@ internal struct Symptoms
         if(Infection&&FaceSettings.On(Effect.Infection))return EyePose.Infection;
         if(Fear&&FaceSettings.On(Effect.Fear))return EyePose.Fear;
         if(Drunk&&FaceSettings.On(Effect.Drunk))return EyePose.Drunk;
-        if(Damage>=10&&FaceSettings.On(Effect.Pain))return Damage>=35?EyePose.SeverePain:EyePose.Pain;
+        if(Damage>=10&&FaceSettings.On(Effect.Pain))return EyePose.Pain;
         return EyePose.Open;
     }
 }
 
-internal readonly record struct Situation(Symptoms Symptoms,bool Running=false,bool Aiming=false,bool CanSpeak=true);
+internal readonly record struct Situation(Symptoms Symptoms,bool Aiming=false,bool CanSpeak=true);
