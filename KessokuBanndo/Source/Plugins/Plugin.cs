@@ -88,6 +88,8 @@ internal static class Paint
     static readonly Identifier SeikaTag=new("seika");
     static readonly Identifier KitaTag=new("kita");
     static bool running,busy;
+    internal static Expression? FaceFor(Character? c)=>running&&c?.IsHuman==true&&Clothing.Owns(c.Info?.Head?.Preset?.TagSet)
+        ?states.GetOrCreateValue(c).Face:null;
     static readonly string folder= new FileInfo(typeof(Plugin).Assembly.Location).Directory!.Parent!.FullName;
     internal static string HairListPath => Path.Combine(folder,"Config","HairWhitelist.txt");
     static HashSet<Identifier> keepHair=new();
@@ -346,7 +348,8 @@ internal static class Paint
                 bool full=actor.Linked?actor.ShowHair:!limb.ActiveWearingItems.Any(BlocksHair);
                 var face=bob&&limb.Dir<0 ? (full?atlas.left!:atlas.leftShort!)
                     : !full?atlas.shortFace! : actor.Linked?atlas.face!:atlas.Solo(src.FilePath.Value);
-                face=face.WithEyes(actor.Face.Sample(now,c));
+                var pose=actor.Face.Sample(now,c);
+                face=face.WithEyes(pose,actor.Face.Mouth);
                 face.Prepare(src,limb);
                 replacement=face;
             }

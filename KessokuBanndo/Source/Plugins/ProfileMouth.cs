@@ -17,10 +17,9 @@ internal static class ProfileMouth
         _ => throw new ArgumentOutOfRangeException(nameof(profile))
     };
 
-    internal static void Render(HeadProfile profile,EyePose pose,Color[] pixels,Color skin,int lipY)
+    internal static void Render(HeadProfile profile,bool wide,Color[] pixels,Color skin,int lipY)
     {
         var shape=For(profile);
-        bool wide=pose==EyePose.Gasp;
         float corner=shape.Corner+(wide?0:1.2f);
         float upper=shape.Upper-(wide?0:.9f);
         float lower=shape.Lower+(wide?0:.65f);

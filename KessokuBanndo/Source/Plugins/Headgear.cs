@@ -19,11 +19,12 @@ internal sealed class BandHead : Sprite
     Color[]? original;
     bool failed;
 
-    internal BandHead WithEyes(EyePose pose)
+    static readonly int poseCount=Enum.GetValues<EyePose>().Length;
+    internal BandHead WithEyes(EyePose pose,SpeechMouth mouth=SpeechMouth.None)
     {
-        if(pose==EyePose.Open||failed)return this;
-        frames??=new BandHead?[(int)EyePose.Dazed];
-        int index=(int)pose-1;
+        int index=(int)pose+(int)mouth*poseCount-1;
+        if(index<0||failed)return this;
+        frames??=new BandHead?[poseCount*Enum.GetValues<SpeechMouth>().Length-1];
         if(frames[index] is {} cached)return cached;
         try{
             var source=Texture;
@@ -39,7 +40,7 @@ internal sealed class BandHead : Sprite
                 }
             }
             var data=(Color[])original.Clone();
-            Eyelids.Render(Profile,pose,data);
+            Eyelids.Render(Profile,pose,data,mouth);
             var texture=new Texture2D(source.GraphicsDevice,128,128);
             try{
                 texture.SetData(data);

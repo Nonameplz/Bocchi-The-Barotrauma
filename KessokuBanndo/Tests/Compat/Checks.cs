@@ -37,6 +37,8 @@ static class TestCompat
             AppendHeads.Install(vanilla,new ContentXElement(null,rig));
             Check(vanilla.Heads.Length==37,"vanilla count");
 #if !KB_SERVER
+            foreach(string hook in new[]{"ShowSpeechBubble","SetClientSpeaking","ReduceMatchingAfflictions"})
+                Check(harmony.GetPatchedMethods().Any(m=>m.Name==hook),"expression hook "+hook);
             ClothingChecks.Run(game,vanilla);
 #endif
             Check(vanilla.ReplaceVars("Content/Characters/Human/Human_[GENDER].png",vanilla.Heads[32])

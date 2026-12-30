@@ -24,11 +24,13 @@ public class RecordingBatch:DispatchProxy
     {
         var batch=Create<ISpriteBatch,RecordingBatch>();
         var calls=((RecordingBatch)batch).Calls;
-        var heads=Enumerable.Range(0,Enum.GetValues<EyePose>().Length).Select(_=>Blank<BandHead>()).ToArray();
+        int poses=Enum.GetValues<EyePose>().Length;
+        var heads=Enumerable.Range(0,poses*Enum.GetValues<SpeechMouth>().Length).Select(_=>Blank<BandHead>()).ToArray();
         typeof(BandHead).GetField("frames",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(heads[0],heads[1..]);
+        foreach(var mouth in Enum.GetValues<SpeechMouth>())
         foreach(var pose in Enum.GetValues<EyePose>()){
-        var head=heads[0].WithEyes(pose);
-        Check(head==heads[(int)pose],"cached eye selection");
+        var head=heads[0].WithEyes(pose,mouth);
+        Check(head==heads[(int)pose+(int)mouth*poses],"cached eye selection");
         var texture=Blank<Texture2D>();
         typeof(Sprite).GetProperty("texture",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(head,texture);
         head.SourceRect=new(0,0,128,128);
