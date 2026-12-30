@@ -32,7 +32,7 @@ static class ClothingChecks
         Field(sprite,"<HideLimb>k__BackingField",hide);
         return sprite;
     }
-    static Limb Mock(CharacterInfo.HeadPreset head,WearableSprite[] sprites)
+    internal static Character MockHuman(CharacterInfo.HeadPreset head)
     {
         var actor=Blank<Character>();
         var p=Blank<CharacterParams>();
@@ -41,8 +41,12 @@ static class ClothingChecks
         var info=Blank<CharacterInfo>();
         Field(info,"head",new CharacterInfo.HeadInfo(info,head));
         Field(actor,"info",info);
+        return actor;
+    }
+    static Limb Mock(CharacterInfo.HeadPreset head,WearableSprite[] sprites)
+    {
         var limb=Blank<Limb>();
-        Field(limb,"character",actor);
+        Field(limb,"character",MockHuman(head));
         Field(limb,"WearingItems",sprites.ToList());
         return limb;
     }

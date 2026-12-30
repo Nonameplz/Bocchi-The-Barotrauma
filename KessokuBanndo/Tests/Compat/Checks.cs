@@ -57,6 +57,9 @@ static class TestCompat
             AppendHeads.Install(other,wrapper);
             AppendHeads.Install(other,wrapper);
             Check(other.Heads.Length==39 && other.Heads.Take(34).SequenceEqual(original),"order + idempotence");
+#if !KB_SERVER
+            DamageVoiceChecks.Run(harmony,human,other);
+#endif
             string[] ids={"hitori","ryoyamada","kita","nijika","seika"};
             var info=(CharacterInfo)RuntimeHelpers.GetUninitializedObject(typeof(CharacterInfo));
             var hair=new ContentXElement(null,XElement.Parse("<Wearable type='Hair' tags='female'><sprite name='foreign'/></Wearable>"));
