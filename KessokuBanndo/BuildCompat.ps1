@@ -113,7 +113,7 @@ global using System.Threading.Tasks;
  $archive=[IO.Compression.ZipFile]::OpenRead($temp)
  try{
    $files=Get-ChildItem $pack -File -Recurse -Force
-   if($archive.Entries.Count -ne $files.Count -or $files.Count -ne 59){throw "Unexpected file count $($files.Count)"}
+   if($archive.Entries.Count -ne $files.Count -or $files.Count -ne 47){throw "Unexpected file count $($files.Count)"}
    foreach($file in $files){
      $entry=$archive.GetEntry([IO.Path]::GetRelativePath($work,$file.FullName).Replace('\','/'))
      $stream=$entry.Open()

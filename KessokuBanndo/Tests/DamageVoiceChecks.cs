@@ -25,21 +25,6 @@ static class DamageVoiceChecks
         AccessTools.Field(typeof(CharacterSound),"Params").SetValue(sound,p);
         return sound;
     }
-    // Load the packaged elements without opening a physical sound device.
-    static bool Load(ContentXElement __0,ref RoundSound __result)
-    {
-        var path=__0.GetAttributeContentPath("file")!.FullPath;
-        using var file=File.OpenRead(path);
-        if(new BinaryReader(file).ReadUInt32()!=0x5367674f)throw new Exception("Not Ogg: "+path);
-        __result=(RoundSound)RuntimeHelpers.GetUninitializedObject(typeof(RoundSound));
-        AccessTools.Field(typeof(RoundSound),"Filename").SetValue(__result,path);
-        var type=typeof(RoundSound).Assembly.GetType("Barotrauma.Sounds.OggSound",true)!;
-        var audio=RuntimeHelpers.GetUninitializedObject(type);
-        GC.SuppressFinalize(audio);
-        AccessTools.Field(typeof(RoundSound),"Sound").SetValue(__result,audio);
-        return false;
-    }
-
     internal static void Run(Harmony harmony,XElement human,CharacterInfoPrefab prefab)
     {
         var method=AccessTools.Method(typeof(Character),nameof(Character.PlaySound));
@@ -70,18 +55,6 @@ static class DamageVoiceChecks
         fail=true;
         try{Play(34,Kind.Damage,bank,keep);}finally{fail=false;}
         if(bank.Count!=24||vanilla.Count!=21)throw new Exception("Shared sounds changed");
-        harmony.Patch(AccessTools.Method(typeof(RoundSound),"Load"),
-            prefix:new HarmonyMethod(typeof(DamageVoiceChecks),nameof(Load)));
-        var hitori=ClothingChecks.MockHuman(prefab.Heads[34]);
-        var clips=KessokuBanndoMotion.HitoriVoice.Hurt(hitori);
-        if(clips.Count!=10||clips.Any(s=>s.Type!=Kind.Damage||s.TagSet.Count!=0||s.Params.Range!=500)||
-            !clips.Select(s=>Path.GetFileName(s.Params.File)).SequenceEqual(Enumerable.Range(1,10).Select(i=>$"Hurt{i}.ogg")))
-            throw new Exception("Hitori damage clips missing");
-        Play(34,Kind.Damage,bank,keep.Concat(clips));
-        Play(34,Kind.Damage,vanilla,clips);
-        Play(34,Kind.Die,bank,bank);
-        for(int i=35;i<39;i++)Play(i,Kind.Damage,bank,keep);
-        Console.WriteLine("PASS Hitori ten damage clips, tag isolation, custom voices and restore");
         Console.WriteLine("PASS 5 band heads x 21 vanilla damage voices, 32 vanilla + 2 guest heads, custom sounds, other states and exception restoration");
     }
 }

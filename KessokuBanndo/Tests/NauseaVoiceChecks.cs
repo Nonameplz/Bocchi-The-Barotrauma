@@ -9,8 +9,7 @@ static class NauseaVoiceChecks
 {
     static T Blank<T>() where T:class=>(T)RuntimeHelpers.GetUninitializedObject(typeof(T));
     static bool played;
-    static List<RoundSound>? seen;
-    static bool Probe(bool __runOriginal,List<RoundSound> ___sounds){seen=___sounds;played=__runOriginal;return false;}
+    static bool Probe(bool __runOriginal){played=__runOriginal;return false;}
 
     internal static void Run(Harmony harmony,string game,CharacterInfoPrefab heads)
     {
@@ -38,21 +37,14 @@ static class NauseaVoiceChecks
             AccessTools.Field(typeof(StatusEffect),"sounds").SetValue(target,sounds);
             played=false;
             method.Invoke(target,new object?[]{ClothingChecks.MockHuman(heads.Heads[i]),null,Vector2.Zero});
-            if(!ReferenceEquals(sounds,AccessTools.Field(typeof(StatusEffect),"sounds").GetValue(target)))
-                throw new Exception("Shared status sounds changed");
-            if(played&&seen!=sounds){
-                if(i!=34||target!=effect||!seen!.Select(s=>Path.GetFileName(s.Filename))
-                    .SequenceEqual(new[]{"Retch1.ogg","Retch2.ogg"}))throw new Exception("Incorrect nausea clips");
-            }else if(i==34&&target==effect&&paths.Length==6&&AfflictionPrefab.Prefabs.TryGet("nausea",out _))
-                throw new Exception("Missing Hitori nausea clips");
             if(played!=expected)throw new Exception($"Nausea sound mismatch for head {i}, expected playback {expected}");
         }
         AfflictionPrefab.Prefabs.Add(nausea,false);
         try{
             for(int i=0;i<34;i++)Play(effect,i,true,files);
             for(int i=34;i<39;i++){
-                Play(effect,i,i==34,files);
-                Play(effect,i,i==34,files.Select(p=>Path.GetFullPath(p)).ToArray());
+                Play(effect,i,false,files);
+                Play(effect,i,false,files.Select(p=>Path.GetFullPath(p)).ToArray());
                 Play(other,i,true,files);
                 Play(effect,i,true,"Mods/Guest/Content/Sounds/HUMAN_chokeFemale1.ogg");
                 Play(effect,i,true,"Content/Sounds/other.ogg");

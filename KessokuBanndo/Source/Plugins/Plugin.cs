@@ -42,7 +42,7 @@ internal sealed class Actor
     public readonly Skirt Skirt=new();
     public readonly Hair Hair=new();
     public Pose Pose;
-    public bool Linked,VoiceReady;
+    public bool Linked;
     public bool ShowHair,ShowSkirt,ShortBob,Kita,Nijika,Seika;
     public Texture2D? Cloth;
     internal float TailOffset;
@@ -134,7 +134,6 @@ internal static class Paint
     internal static void Stop()
     {
         running=busy=false;
-        HitoriVoice.Clear();
         foreach(var pair in states)pair.Value.Face.Detach(pair.Key);
         states.Clear();keepHair.Clear();HairSettings.Clear();Clothing.Clear();
         ryo.Release();hitori.Release();kita.Release();nijika.Release();seika.Release();
@@ -241,11 +240,6 @@ internal static class Paint
         var atlas=bob?ryo:isSeika?seika:isNijika?nijika:isKita?kita:hitori;
         var actor=states.GetOrCreateValue(c);
         actor.Face.Attach(c);
-        if(atlas==hitori&&!actor.VoiceReady){
-            actor.VoiceReady=true;
-            HitoriVoice.Hurt(c);
-            HitoriVoice.Retch();
-        }
         actor.ShortBob=bob;
         actor.Kita=isKita;
         actor.Nijika=isNijika;
